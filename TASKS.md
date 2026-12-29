@@ -1,0 +1,72 @@
+# SecondBrain progress
+
+**Current milestone** — Phase 3 complete. Phase 4 awaits explicit approval.
+
+## Phase 2 · Knowledge library
+
+Complete.
+
+## Completed
+
+- [x] Preserve the existing accounts, memberships, workspaces and design system.
+- [x] Back up the Phase 1 database and restore it to PostgreSQL 18.7 with pgvector 0.8.1 under Ubuntu WSL 2. Verify matching rows, revision 002 and the live vector health check before Phase 2.
+- [x] Apply migration 003 for documents and document_chunks.
+- [x] Implement workspace-scoped PDF uploads, note creation and editing, protected storage, tags, previews, filters, title and tag search, duplicate detection and deletion.
+- [x] Add page-aware extraction, overlapping chunks, model-aware embeddings, background processing, recovery and retries.
+- [x] Add the protected library and recent resources to the existing shell.
+- [x] Verify real Gemini connectivity, storage and provider changes. Finish documentation.
+
+## Verification
+
+- The backend loaded the key privately. Google returned model metadata and two distinct 768-dimensional outputs for gemini-embedding-2. The existing database had no embeddings to regenerate. The compatibility command rebuilt zero rows.
+- 12 pytest tests passed including a live two-page synthetic PDF with distinct vectors verified in PostgreSQL. A separate temporary table verified real 256-dimensional local to 768-dimensional Gemini conversion and a zero-change second run.
+- Three Playwright tests passed in Edge using the production build and running API. Coverage includes authentication, session expiry, error handling, Gemini-backed notes and PDFs, edits, filtering, previews and mobile deletion.
+- Ruff, pip check, Alembic check, ESLint, TypeScript and Next.js production build passed. Health through the frontend proxy returned ok.
+- The active web app runs at http://localhost:3000, the API on loopback port 8001 and the WSL database on loopback port 5434. See README for restart instructions.
+
+## Limits and next steps
+
+- This is a single-process local application. Failed or interrupted work requires manual retry. Gemini availability and quota affect processing. Switching providers is an explicit maintenance action.
+- Docker Desktop is optional and unavailable here. Compose was not run. The native PostgreSQL and pgvector stack was tested in the actual application.
+- Keep the ignored .env, backend/storage, .test-backup and WSL data private. The original .test-pg is a Phase 1 snapshot only. Browser tests leave disposable example.com accounts.
+
+
+## UI refinement before Phase 3
+
+Complete and approved. The API, database, authentication protocol and ingestion pipeline are unchanged.
+
+- Replaced the original gold treatment with shared charcoal and emerald tokens. Corrected registration, login, search and resource field colors, including autofill and disabled states.
+- Replaced the oversized dashboard banner with direct upload and note actions. Added a collapsible sidebar, collection links, mobile navigation, library sorting, keyboard search and compact account details.
+- Added reduced-motion-aware feedback, list transitions, dialog animations, loading skeletons, toasts and error recovery.
+- Verified the production build, TypeScript, ESLint and all five Edge Playwright tests. The backend regression run passed 10 tests and skipped two optional live-provider checks. The browser library test used the running Gemini-backed API.
+- Checked widths of 1366, 820, 390 and 320 CSS pixels. Verified native Chromium autofill with synthetic data, field contrast, Escape, focus restoration, sidebar transitions and reduced motion. Corrected accessible names and rechecked the affected views with axe-core. This was automated browser coverage, not a full accessibility certification or physical device test.
+- Saved [20 screenshots](docs/screenshots/README.md). The production frontend and backend are running and the proxied database health check returned ok.
+
+
+## Phase 3 · AI Chat and hybrid retrieval
+
+- [x] Review all project documents and verify the two opt-in live checks. All 12 baseline backend tests passed.
+- [x] Add PostgreSQL search and conversation storage.
+- [x] Implement source-validated streaming answers and chat UI.
+- [x] Compare retrieval modes, run end-to-end checks and capture screenshots.
+- [x] Update documentation and stop before Phase 4.
+
+### Verification record
+
+- The two earlier skips were quota-consuming live checks for Gemini PDF ingestion and local-to-Gemini rebuilding. Both passed in the 12-test baseline. The final suite includes a third live check for grounded answers and missing evidence. All 20 tests passed with both opt-in flags enabled.
+- Migration 004 was applied to PostgreSQL with pgvector through WSL 2. Alembic, pip check, Ruff lint and formatting passed. Docker Compose remains untested.
+- Fixed an empty-response TypeScript error, prevented stream buffering and allowed the API time to report provider timeouts. Production build, TypeScript and ESLint passed.
+- All six Playwright tests passed in Edge. A synthetic PDF and note produced a live Gemini answer with a page 2 citation and a note citation. Verified status updates, previews, persistence across reloads, history, renaming, selection, insufficient evidence and deletion. Mock streams cover error recovery and Markdown. The clipboard is isolated in the test.
+- Automated axe-core checks passed for the chat start, response and preview states and tablet and mobile answers. See the [gallery](docs/screenshots/README.md). Physical devices and manual screen-reader testing remain unverified.
+- The [20-question evaluation](backend/evaluation/README.md) found tied rankings and higher mean retrieval latency for hybrid. Only four questions per mode were assessed for generation.
+- No Phase 4 implementation. Further work requires approval.
+
+### Restarting the verified WSL installation
+
+The verified environment uses a user-owned PostgreSQL installation on port 5434. Only for that layout, if the database is stopped, start it from a separate PowerShell terminal and leave it open.
+
+```powershell
+wsl -d Ubuntu --exec bash -lc 'cd ~/secondbrain-pg && export LD_LIBRARY_PATH=$PWD/usr/lib/x86_64-linux-gnu && exec ./usr/lib/postgresql/18/bin/postgres -D data -p 5434 -h 127.0.0.1 -k "$PWD"'
+```
+
+Use the API and web launch commands in [README](README.md) with the existing configuration. Skip provisioning and virtual environment creation when restarting.

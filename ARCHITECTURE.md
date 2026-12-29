@@ -1,0 +1,88 @@
+# Architecture
+
+Next.js App Router → FastAPI modular monolith → PostgreSQL with pgvector.
+The browser uses same-origin /api/v1 requests through a Next.js rewrite.
+Server-rendered protected pages forward the session cookie directly to FastAPI.
+The API owns authorization and synchronous SQLAlchemy transactions.
+
+Registration creates a user, personal workspace and owner membership atomically.
+Alembic manages schema changes. No knowledge data or AI integrations in Phase 1.
+
+## Session and request flow
+
+1. Registration validates the profile and hashes the password with Argon2id. A database uniqueness constraint protects normalized email addresses from concurrent registrations.
+2. Login verifies the stored hash. Both routes issue a signed, expiring JWT in a host-only HttpOnly, SameSite=Lax cookie. The browser handles the cookie. JavaScript never reads the token.
+3. Next.js checks the profile and workspaces on every dashboard render with caching disabled. FastAPI verifies signature, expiry and session version before querying data. A missing or invalid session redirects to login. Open tabs recheck on visibility changes and once a minute.
+4. Logout increments the user's session version and clears the cookie. Any old JWT fails the next protected request.
+
+All unsafe methods require an exact match against APP_ORIGIN. API failures return a detail field. Validation errors omit input values. Health runs a database query. Sync endpoints use FastAPI's worker threads for ORM and hashing work.
+
+## Data model
+
+| Table | Constraints and relationships |
+| --- | --- |
+| users | UUID primary key, unique email, name, password hash, session version, creation time |
+| workspaces | UUID primary key, cascading owner foreign key, name, personal flag, creation time, one personal row per owner via partial unique index |
+| workspace_members | Composite user and workspace key, cascading foreign keys, workspace index, role and creation time |
+
+Both list and detail queries require matching ownership and owner membership. Unknown and inaccessible workspace IDs return the same 404. Only registration provisions workspaces. No shared access is enabled.
+
+## Code map
+
+- frontend/src/app contains routes and global theme tokens. The dashboard page reads private data through src/lib/session.ts.
+- frontend/src/components contains the reusable shell, auth form, branding and button.
+- backend/app/main.py assembles route modules, origin checks, logging and error handlers. dependencies.py resolves the authenticated user.
+- backend/app/models.py defines persistence. schemas.py limits the public response fields. Migrations live in backend/migrations/versions.
+
+## Later boundaries
+
+Hybrid retrieval is described under Phase 3. A future knowledge graph would link entities and relationships to supporting evidence. Graph storage and extraction remain outside the implemented scope.
+
+## Phase 2 · Knowledge library
+
+The protected /library page and dashboard reuse the same shell and library component. The browser fetches metadata from /api/v1/documents and polls while work is pending. Text previews are rendered as text. Originals are outside the web root. The API resolves the personal workspace from the signed-in user on every operation. It ignores client paths and never returns storage paths or embedding arrays.
+
+| Route relative to /api/v1/documents | Purpose |
+| --- | --- |
+| GET collection and GET /config | Workspace metadata and safe upload settings |
+| POST /upload and POST /notes | Validate, store and schedule ingestion |
+| GET /{id} and PATCH /{id} | Preview content, update title, tags or note body |
+| POST /{id}/retry and DELETE /{id} | Retry failed jobs or remove resources |
+
+Revision 003 adds documents and document_chunks. The document references its workspace. A unique workspace and SHA-256 digest pair prevents duplicate PDF bytes or trimmed note bodies. Tags are a bounded string array. A PDF path derives from the workspace and document UUIDs. A chunk references its document with cascading deletion and has a unique position per document. Each stores normalized text, a one-based PDF page when applicable, the embedding model ID and a pgvector value.
+
+### Processing lifecycle
+
+1. Commit pending metadata and return HTTP 202. FastAPI runs a synchronous background task in a worker thread.
+2. Claim the pending row with a conditional update. Extract the note or PDF pages. Bound extraction, normalize whitespace and split within each page with overlapping word fragments. The token count is approximate.
+3. Release database connections during extraction and embedding. Validate vector count, dimensions, finite values and nonzero norms. Serialize chunk writes and check existing model IDs and dimensions before replacement. Commit chunks and completed status together.
+4. On failure save a safe error. On startup mark interrupted jobs failed. Retry claims the same document. Editing a note body clears stale chunks and queues new work. Title and tag changes preserve embeddings.
+
+The health endpoint executes a vector distance operation against the Alembic version table. Startup refuses incompatible embeddings. The offline rebuild command locks chunk writes and updates mismatched rows in batches within a single transaction. It retains source text and page references.
+
+## Presentation layer after Phase 2
+
+The dashboard and library share the same authenticated server page and Shell. The sidebar uses the current path and type query parameter to highlight the active collection. Library search and sort stay in client state. Only the sidebar presentation flag is kept on the document during navigation. The profile remains a native dialog.
+
+Shared control colors, theme values and reduced-motion overrides live in frontend/src/app/globals.css. Button variants consume the same colors. Motion handles list changes and toast entry and exit. CSS handles route entrances, navigation, interactive states, skeletons and native dialogs. No backend contracts changed.
+
+## Phase 3 · Retrieval and chat
+
+Revision 004 creates a stored English tsvector on document_chunks, a GIN index, conversations owned by workspaces and messages keyed by conversation and position. Each message stores the selected document IDs. Assistant messages include JSONB citation snapshots and follow-up questions. Removing a conversation cascades to its messages.
+
+| Method and route under /api/v1 | Behavior |
+| --- | --- |
+| POST /search | Rank authorized passages without generating an answer |
+| POST /chat | Accept a question, optional conversation_id and up to 20 document_ids, then stream SSE over fetch |
+| GET /conversations | List personal threads ordered by update time |
+| GET, PATCH, DELETE /conversations/{id} | Read ordered messages, rename or remove a conversation |
+| GET /sources/{id} | Resolve the current chunk, document title and PDF page, or return 404 |
+
+1. FastAPI resolves ownership and membership and validates every selected resource before embedding. An empty selection searches the personal workspace. Empty libraries bypass the provider.
+2. The retrieval module embeds the question once. For some follow-ups it prefixes up to 300 characters of the previous question. Completed chunks must match the workspace, optional selection, embedding model and dimension in both rankings.
+3. SQL orders up to 16 chunks by cosine distance and separately ranks up to 16 English full-text matches using ts_rank_cd. Each one-based position contributes 1 / (60 + position) to a chunk's score. The top five combined results supply at most 4,000 characters each.
+4. The answer service passes untrusted JSON excerpts, a question and at most six recent messages of 650 characters each from the same contiguous scope. It excludes recognizable instruction overrides, grants no tools and requires structured evidence before answer text. Only retrieved IDs with matching contiguous quotes after whitespace normalization can produce cards. Missing evidence yields a fixed response without cards.
+5. The client consumes status, delta, done and error events. A no-transform directive limits buffering. The Next.js proxy allows 60 seconds of inactivity so backend timeouts can surface. Generation has a 45-second deadline. An existing thread is locked briefly at save time and its last position rechecked before committing the pair. An error before commit saves neither message. If the connection drops after commit, reload history before retrying.
+6. The protected /chat page loads client code on demand. Markdown omits raw HTML, image requests and active links. Source titles and page numbers come from database rows. Opening a card requests the full passage with a fresh access check. If a document is edited or deleted, the old quote and answer stay in history and the original chunk may become unavailable. Delete the chat to remove the snapshots.
+
+See the [evaluation procedure](backend/evaluation/README.md) and [API schemas](backend/app/schemas.py).
