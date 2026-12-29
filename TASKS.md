@@ -1,6 +1,6 @@
 # SecondBrain progress
 
-**Current milestone** — Phase 3.1 complete. Phase 4 awaits explicit approval.
+**Current milestone** — Phase 4 verified. Phase 5 awaits approval.
 
 ## Phase 2 · Knowledge library
 
@@ -59,7 +59,7 @@ Complete and approved. The API, database, authentication protocol and ingestion 
 - All six Playwright tests passed in Edge. A synthetic PDF and note produced a live Gemini answer with a page 2 citation and a note citation. Verified status updates, previews, persistence across reloads, history, renaming, selection, insufficient evidence and deletion. Mock streams cover error recovery and Markdown. The clipboard is isolated in the test.
 - Automated axe-core checks passed for the chat start, response and preview states and tablet and mobile answers. See the [gallery](docs/screenshots/README.md). Physical devices and manual screen-reader testing remain unverified.
 - The [20-question evaluation](backend/evaluation/README.md) found tied rankings and higher mean retrieval latency for hybrid. Only four questions per mode were assessed for generation.
-- No Phase 4 implementation. Further work requires approval.
+- Phase 4 was outside the Phase 3 milestone.
 
 ### Restarting the verified WSL installation
 
@@ -77,4 +77,12 @@ Use the API and web launch commands in [README](README.md) with the existing con
 - [x] Added bounded coverage, follow-up routing, multi-document representation, server-owned excerpt citations and retry protection via migration 005.
 - [x] Verified a live summary and follow-up in the production browser with the original selection. Opened a later-page preview and compared all saved quotations and pages with the original chunks. Kept private data out of Git.
 - [x] Passed 34 pytest tests with live checks enabled, six Edge tests including axe-core and retry assertions, Ruff lint and formatting, dependency checks, Alembic check, TypeScript, ESLint and the production build.
-- [x] Covered short and long PDFs, notes, multiple selections, blank resources, missing evidence, invalid IDs, timeouts, simulated throttling and duplicate submissions. Provider latency remains variable. Phase 4 remains pending.
+- [x] Covered short and long PDFs, notes, multiple selections, blank resources, missing evidence, invalid IDs, timeouts, simulated throttling and duplicate submissions. Provider latency remains variable.
+
+## Phase 4 - Additional knowledge sources
+
+- [x] Review requirements, services, Git state and caption availability.
+- [x] Extend ingestion, metadata, chat citations, cached summaries and related previews.
+- [x] Verify public article and publisher captions with Gemini, mixed retrieval, URL and timestamp citations, cache invalidation, isolation, retries and duplicate handling.
+- [x] Pass 51 backend and seven Edge tests, axe checks, lint, type checks, schema checks and production build. Capture desktop and phone previews.
+- [x] Document the 11-video automatic caption mapping and the supplied caption or transcript workflow for other videos.

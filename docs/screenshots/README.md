@@ -29,3 +29,11 @@ These Edge captures use a synthetic team note and a two-page PDF. Desktop chat i
 ![Gemini answer with a note and a page-specific PDF citation](chat.png)
 
 ![Verified quote and source passage](chat-preview.png)
+
+## Phase 4 public sources
+
+[Add a video](import-video.png) · [Library](sources.png) · [Article and related resource](article-preview.png) · [Generated summary](summary.png) · [Transcript](transcript.png) · [Phone preview](sources-mobile.png) · [Timestamp citation](video-citation.png)
+
+The public examples show excerpts from [Introduction to Web Accessibility](https://www.w3.org/WAI/fundamentals/accessibility-intro/) and [Video Introduction to Web Accessibility and W3C Standards](https://www.w3.org/WAI/videos/standards-and-benefits/) by the W3C Web Accessibility Initiative (WAI), © W3C. See [WAI usage and attribution](https://www.w3.org/WAI/about/using-wai-material/). The test account assigned local resource titles. The application generated the summary and chat answer.
+
+![Video citation in chat](video-citation.png)

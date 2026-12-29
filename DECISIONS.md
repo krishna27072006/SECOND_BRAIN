@@ -37,3 +37,10 @@
 - Let Gemini choose excerpt IDs and derive the quotation from the supplied source. Previously, an inexact model-written quotation could invalidate the entire answer and appear as missing evidence. Preserve validation and distinguish unknown IDs from an empty evidence list.
 - Preserve failed drafts in React. Store an optional request ID in PostgreSQL to recover completed exchanges after a disconnect. Retrying an upstream failure may consume provider quota. No private draft is stored in browser storage.
 - Earlier factual fixtures did not exercise broad requests, long PDF coverage or quotation drift. Maintain synthetic regressions in Git and verify private documents separately.
+
+## Phase 4 decisions
+
+- **Read public snapshots.** Use anonymous bounded HTTP requests and parse static HTML. Recheck each redirect and pin the validated address through connection setup to reduce DNS rebinding risk. Keep the original normalized link for verification. No scheduled crawling, login automation or paywall bypass.
+- **Prefer permissioned transcripts.** [YouTube caption downloads](https://developers.google.com/youtube/v3/docs/captions/download) require permission to edit the video. Automatic discovery covers 11 explicitly mapped [W3C WAI videos](https://www.w3.org/WAI/perspective-videos/) including the separate [standards overview](https://www.w3.org/WAI/videos/standards-and-benefits/). Other videos require a supplied public caption link or an authorized transcript. This avoids paid speech recognition and extra credentials. Users must check that supplied captions match the video.
+- **Generate once on demand.** Opening previews should spend no generation quota. Store a labeled Gemini summary with checked source excerpts alongside the resource. Long documents use sampled coverage, so readers should verify details in the original. The in-flight guard assumes a single worker.
+- **Rank related documents in SQL.** Reuse compatible embeddings. The similarity cutoff of 0.55 is a heuristic. Averaging can hide small shared topics and cost grows with workspace size. The live WAI example is a smoke test and does not establish general ranking quality.
