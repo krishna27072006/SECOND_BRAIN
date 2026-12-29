@@ -1,0 +1,134 @@
+import logging
+import re
+import unicodedata
+from uuid import UUID
+
+import pymupdf
+from sqlalchemy import delete, update
+from sqlalchemy.orm import sessionmaker
+
+from .ai import embeddings
+from .config import settings
+from .database import engine
+from .models import Chunk, Document
+from .reembed import ensure_compatible, lock_writes
+from .services.storage import location, pdf_lock
+
+sessions = sessionmaker(engine, expire_on_commit=False)
+ACTIVE = ("pending", "processing")
+
+
+class ExtractionError(Exception):
+    pass
+
+
+def recover():
+    with sessions.begin() as db:
+        ensure_compatible(db)
+        db.execute(
+            update(Document)
+            .where(Document.status.in_(ACTIVE))
+            .values(
+                status="failed", error="Processing was interrupted. Retry to resume."
+            )
+        )
+
+
+def split(text: str):
+    text = unicodedata.normalize("NFC", text.replace("\x00", ""))
+    text = re.sub(r"[^\S\n]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    # Estimate tokens with bounded word fragments; preserve the original whitespace.
+    spans = [m.span() for m in re.finditer(r"\w{1,5}|[^\s\w]", text)]
+    step = settings.chunk_size - settings.chunk_overlap
+    for start in range(0, len(spans), step):
+        end = min(start + settings.chunk_size, len(spans))
+        yield text[spans[start][0] : spans[end - 1][1]]
+        if end == len(spans):
+            break
+
+
+def pages(document):
+    if document.source_type == "note":
+        yield None, document.body
+        return
+    with pdf_lock, pymupdf.open(location(document.workspace_id, document.id)) as pdf:
+        for page in pdf:
+            yield page.number + 1, page.get_text(sort=True)
+
+
+def extract(document):
+    pieces = []
+    length = 0
+    for page, text in pages(document):
+        length += len(text)
+        if length > 1_000_000:
+            raise ExtractionError(
+                "Too much text. Split the document into smaller PDFs."
+            )
+        for content in split(text):
+            pieces.append((page, content))
+            if len(pieces) > 500:
+                raise ExtractionError("Too many chunks. Split the resource.")
+    if not pieces:
+        raise ExtractionError("No readable text. Scanned PDFs need OCR before upload.")
+    return pieces
+
+
+def process(document_id: UUID):
+    # Claim exactly once. Do not hold a connection while extracting or calling AI.
+    with sessions.begin() as db:
+        doc = db.scalar(
+            update(Document)
+            .where(Document.id == document_id, Document.status == "pending")
+            .values(status="processing")
+            .returning(Document)
+        )
+    if doc is None:
+        return
+    message = "Could not read the source. Check the original and retry."
+    try:
+        pieces = extract(doc)
+        message = (
+            "Embedding failed. Check the model configuration or connection and retry."
+        )
+        model, vectors = embeddings.embed([content for _, content in pieces])
+        message = "Could not save chunks. Please retry."
+        with sessions.begin() as db:
+            current = db.get(Document, document_id, with_for_update=True)
+            if not current or current.status != "processing":
+                return
+            lock_writes(db)
+            ensure_compatible(db)
+            if any((model, len(vector)) != embeddings.profile() for vector in vectors):
+                raise ValueError("Unexpected embedding profile")
+            db.execute(delete(Chunk).where(Chunk.document_id == document_id))
+            for position, ((page, content), vector) in enumerate(
+                zip(pieces, vectors, strict=True)
+            ):
+                db.add(
+                    Chunk(
+                        document_id=document_id,
+                        position=position,
+                        page=page,
+                        content=content,
+                        embedding_model=model,
+                        embedding=vector,
+                    )
+                )
+            current.status = "completed"
+            current.chunk_count = len(pieces)
+            current.error = None
+        return
+    except ExtractionError as exc:
+        message = str(exc)
+    except Exception as exc:  # noqa: BLE001 - provider errors must not expose document text or credentials
+        logging.getLogger(__name__).warning(
+            "Ingestion failed for %s (%s)", document_id, type(exc).__name__
+        )
+    with sessions.begin() as db:
+        db.execute(
+            update(Document)
+            .where(Document.id == document_id, Document.status == "processing")
+            .values(status="failed", error=message)
+        )

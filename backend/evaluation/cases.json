@@ -1,0 +1,102 @@
+[
+  [
+    "Beacon MR71 sends a pulse every 38 seconds.",
+    "What interval does MR71 use?",
+    "38"
+  ],
+  [
+    "Beacon MR17 sends a pulse every 92 seconds.",
+    "How many seconds between signals from MR17?",
+    "92"
+  ],
+  [
+    "The polar research team travels to the base by dogsled.",
+    "How do scientists reach the Arctic outpost?",
+    "dogsled"
+  ],
+  [
+    "Project Quartz uses cobalt glass for its lens.",
+    "What material is the Quartz lens made of?",
+    "cobalt"
+  ],
+  [
+    "Project Quill uses green glass for its lens.",
+    "What colour is Quill's lens?",
+    "green"
+  ],
+  [
+    "The southern observatory closes on Tuesday for repairs.",
+    "Which weekday is the southern observatory shut?",
+    "Tuesday"
+  ],
+  [
+    "The northern observatory closes on Friday for repairs.",
+    "When is maintenance at the northern observatory?",
+    "Friday"
+  ],
+  [
+    "Runbook AX921 sets the retry budget to nine attempts.",
+    "Which limit applies under AX921?",
+    "nine"
+  ],
+  [
+    "Runbook AX912 sets the retry budget to seven attempts.",
+    "How many retries does AX912 allow?",
+    "seven"
+  ],
+  [
+    "In the meadow trial, seedlings grew fastest in peat.",
+    "Which substrate gave the best growth in the grassland experiment?",
+    "peat"
+  ],
+  [
+    "Parcel JQ4 arrived in Riga by train.",
+    "Where was JQ4 delivered?",
+    "Riga"
+  ],
+  [
+    "Parcel JQ9 arrived in Lisbon by ferry.",
+    "What transport was used for JQ9?",
+    "ferry"
+  ],
+  [
+    "Orchid's lead designer is Sara Lu.",
+    "Who designed Orchid?",
+    "Sara"
+  ],
+  [
+    "Moss is led by designer Ravi Das.",
+    "Who leads the Moss design team?",
+    "Ravi"
+  ],
+  [
+    "Build T1008 has a compressed size of 25 megabytes.",
+    "What is the archive size for T1008?",
+    "25"
+  ],
+  [
+    "Build T1080 has a compressed size of 72 megabytes.",
+    "How large is T1080?",
+    "72"
+  ],
+  [
+    "The museum stores fragile photographs in acid-free sleeves.",
+    "How are delicate pictures protected in the collection?",
+    "sleeves"
+  ],
+  [
+    "The Azalea grant funds rooftop gardens.",
+    "What does the Azalea award support?",
+    "garden"
+  ],
+  [
+    "The Camellia grant funds public libraries.",
+    "What does Camellia fund?",
+    "libraries"
+  ],
+  [
+    "The west pier opens to pedestrians at dawn.",
+    "When can people walk onto the western dock?",
+    "dawn"
+  ]
+]

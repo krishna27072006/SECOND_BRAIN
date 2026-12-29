@@ -1,0 +1,144 @@
+{
+  "embedding": "gemini-embedding-2",
+  "generator": "gemini-3.1-flash-lite",
+  "semantic": {
+    "ranks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "recall_1": 0.95,
+    "recall_5": 1,
+    "mrr": 0.975,
+    "mean_retrieval_ms": 48.25,
+    "sample": [
+      {
+        "case": 1,
+        "answer": "Beacon MR71 transmits a pulse at an interval of 38 seconds.",
+        "quotes": [
+          "Beacon MR71 sends a pulse every 38 seconds."
+        ],
+        "correct_citation": true,
+        "expected_fact": true,
+        "generation_ms": 2093
+      },
+      {
+        "case": 2,
+        "answer": "MR17 transmits a pulse once every 92 seconds.",
+        "quotes": [
+          "Beacon MR17 sends a pulse every 92 seconds."
+        ],
+        "correct_citation": true,
+        "expected_fact": true,
+        "generation_ms": 1794
+      },
+      {
+        "case": 3,
+        "answer": "Scientists travel to the Arctic outpost using a dogsled.",
+        "quotes": [
+          "The polar research team travels to the base by dogsled."
+        ],
+        "correct_citation": true,
+        "expected_fact": true,
+        "generation_ms": 3906
+      },
+      {
+        "case": 4,
+        "answer": "The lens for Project Quartz is manufactured using cobalt glass.",
+        "quotes": [
+          "Project Quartz uses cobalt glass for its lens."
+        ],
+        "correct_citation": true,
+        "expected_fact": true,
+        "generation_ms": 4414
+      }
+    ]
+  },
+  "hybrid": {
+    "ranks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "recall_1": 0.95,
+    "recall_5": 1,
+    "mrr": 0.975,
+    "mean_retrieval_ms": 52.36,
+    "sample": [
+      {
+        "case": 1,
+        "answer": "Beacon MR71 sends a pulse at an interval of 38 seconds.",
+        "quotes": [
+          "Beacon MR71 sends a pulse every 38 seconds."
+        ],
+        "correct_citation": true,
+        "expected_fact": true,
+        "generation_ms": 4081
+      },
+      {
+        "case": 2,
+        "answer": "Beacon MR17 transmits a pulse at intervals of 92 seconds.",
+        "quotes": [
+          "Beacon MR17 sends a pulse every 92 seconds."
+        ],
+        "correct_citation": true,
+        "expected_fact": true,
+        "generation_ms": 2063
+      },
+      {
+        "case": 3,
+        "answer": "Scientists travel to the Arctic research base using a dogsled.",
+        "quotes": [
+          "The polar research team travels to the base by dogsled."
+        ],
+        "correct_citation": true,
+        "expected_fact": true,
+        "generation_ms": 2391
+      },
+      {
+        "case": 4,
+        "answer": "The lens for Project Quartz is manufactured using cobalt glass.",
+        "quotes": [
+          "Project Quartz uses cobalt glass for its lens."
+        ],
+        "correct_citation": true,
+        "expected_fact": true,
+        "generation_ms": 1835
+      }
+    ]
+  }
+}
