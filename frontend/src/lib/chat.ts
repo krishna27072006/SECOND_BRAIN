@@ -63,12 +63,13 @@ export async function* ask(
   question: string,
   conversation_id: string | null,
   document_ids: string[],
+  request_id: string,
   signal: AbortSignal,
 ) {
   const res = await request(
     "chat",
     "POST",
-    { question, conversation_id, document_ids },
+    { question, conversation_id, document_ids, request_id },
     signal,
   );
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
@@ -78,7 +79,7 @@ export async function* ask(
       const { done, value } = await reader.read();
       if (done)
         throw new Error(
-          "The connection closed early. Check history before retrying.",
+          "Connection interrupted. Retry to recover the response.",
         );
       buffer += value;
       let boundary;

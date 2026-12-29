@@ -4,7 +4,7 @@ import re
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from .ai import embeddings
@@ -72,20 +72,139 @@ def keywords(db, scope, question):
     ).all()
 
 
-def retrieve(db, workspace, ids, question, previous=""):
-    # Scope must be authorized by the caller before embedding any text.
-    query = question
+CONTEXT_CHARS = 24000
+SAMPLES = 36
+FOLLOW = re.compile(
+    r"\b(it|they|its|their|that|those|this|them|above|more|previous|elaborate|expand|simpler|again|why|continue)\b",
+    re.IGNORECASE,
+)
+BROAD = re.compile(
+    r"\b(summari[sz]\w*|summary|overview|recap|takeaways?|outline|synopsis|gist|highlights?|tldr|tl;dr)\b"
+    r"|\b(key|main|important|central|essential|major)\s+(points?|ideas?|concepts?|themes?|lessons?|findings?)\b"
+    r"|\b(detailed|study|revision|class)\s+notes\b|\b(notes|learn|understand|remember)\b.{0,32}\b(this|these|it|from)\b"
+    r"|\b(explain|describe|break down|walk me through|teach me|simplify)\s+((this|the|these|my|both|selected|each|all)\s+)*(pdfs?|documents?|files?|notes?|resources?|sources?|papers?|material|content|text|chapters?)\b"
+    r"|\b(explain|describe|simplify|break down)\s+(this|it|these)(?:\s+(?:to me|in .+|simply))?[?.! ]*$"
+    r"|\bwhat.{0,45}\b(this|it|these|pdfs?|documents?|files?|notes?|papers?)\s+(about|cover|discuss|say)\b",
+    re.IGNORECASE,
+)
+
+
+def overview(question, previous=""):
+    # A request to expand the last answer inherits its scope. A new fact query
+    # mentioning "this document" must still search for the requested fact.
     if previous and re.search(
-        r"\b(it|they|its|their|that|those|this|them|above|more)\b",
+        r"\b(previous|last answer|more detail|expand|elaborate|simpler|simple words|break it down|continue)\b",
         question,
         re.IGNORECASE,
     ):
-        query = previous[:300] + "\n" + question
+        return bool(BROAD.search(previous))
+    return bool(BROAD.search(question))
+
+
+def evenly(rows, n):
+    if n >= len(rows):
+        return rows
+    if n == 1:
+        return [rows[len(rows) // 2]]
+    return [rows[round(i * (len(rows) - 1) / (n - 1))] for i in range(n)]
+
+
+def coverage(db, workspace, ids):
+    # Plan from lengths first. Only transfer the bounded excerpts from PostgreSQL.
+    model, dim = embeddings.profile()
+    query = (
+        select(Chunk.id, Chunk.document_id, func.length(Chunk.content))
+        .join(Document)
+        .where(
+            Document.workspace_id == workspace,
+            Document.status == "completed",
+            Chunk.embedding_model == model,
+            func.vector_dims(Chunk.embedding) == dim,
+        )
+    )
+    if ids:
+        query = query.where(Document.id.in_(ids))
+    else:
+        # A singular reference is unambiguous only in a one-resource library.
+        docs = db.scalars(
+            select(Document.id)
+            .where(Document.workspace_id == workspace, Document.status == "completed")
+            .limit(2)
+        ).all()
+        if len(docs) != 1:
+            return None
+        query = query.where(Document.id == docs[0])
+    groups = {}
+    for row in db.execute(query.order_by(Chunk.document_id, Chunk.position)):
+        groups.setdefault(row.document_id, []).append(row)
+    if not groups:
+        return []
+    rows = [r for group in groups.values() for r in group]
+    if sum(r[2] for r in rows) > CONTEXT_CHARS:
+        rows = [
+            r
+            for group in groups.values()
+            for r in evenly(group, SAMPLES // len(groups))
+        ]
+    # Redistribute unused space from short chunks among longer ones.
+    remaining = CONTEXT_CHARS
+    sizes = {}
+    for row in sorted(rows, key=lambda r: r[2]):
+        size = min(row[2], remaining // (len(rows) - len(sizes)))
+        sizes[row.id] = size
+        remaining -= size
+    data = db.execute(
+        select(
+            Chunk.id,
+            Chunk.document_id,
+            Document.title,
+            Chunk.page,
+            func.left(Chunk.content, case(sizes, value=Chunk.id)),
+        )
+        .join(Document)
+        .where(
+            Document.workspace_id == workspace,
+            Document.status == "completed",
+            Chunk.id.in_(sizes),
+        )
+        .order_by(Chunk.document_id, Chunk.position)
+    )
+    return [
+        Passage(chunk_id=key, document_id=doc, title=title, page=page, content=text)
+        for key, doc, title, page, text in data
+    ]
+
+
+def retrieve(
+    db, workspace, ids, question, previous="", *, broad=False, previous_answer=""
+):
+    if broad:
+        passages = coverage(db, workspace, ids)
+        if passages is not None:
+            return passages
+    query = question
+    if previous and (FOLLOW.search(question) or len(question.split()) <= 3):
+        query = previous[:300] + "\n" + previous_answer[:300] + "\n" + question
     model, rows = embeddings.embed([query], query=True)
     if model != embeddings.profile()[0]:
         raise ValueError("Query model mismatch")
     scope = candidates(db, workspace, ids, rows[0])
-    best = fuse(semantic(db, scope, rows[0]), keywords(db, scope, query))[:TOP_K]
+    ranking = fuse(semantic(db, scope, rows[0]), keywords(db, scope, query))
+    best = ranking[:TOP_K]
+    if len(ids) > 1:
+        # Reserve one semantic candidate per selected document, even if a
+        # single large PDF occupies every slot in the global ranking.
+        ranked = scope.add_columns(
+            func.row_number()
+            .over(
+                partition_by=Chunk.document_id,
+                order_by=(Chunk.embedding.cosine_distance(rows[0]), Chunk.id),
+            )
+            .label("pos")
+        ).subquery()
+        per_doc = db.scalars(select(ranked.c.id).where(ranked.c.pos == 1)).all()
+        best = list(dict.fromkeys([*per_doc, *ranking]))[: max(TOP_K, len(per_doc))]
+    limit = min(4000, CONTEXT_CHARS // max(1, len(best)))
     data = db.execute(
         select(Chunk.id, Chunk.document_id, Document.title, Chunk.page, Chunk.content)
         .join(Document)
@@ -101,7 +220,7 @@ def retrieve(db, workspace, ids, question, previous=""):
             document_id=doc,
             title=title,
             page=page,
-            content=content[:4000],
+            content=content[:limit],
         )
         for key, doc, title, page, content in data
     }

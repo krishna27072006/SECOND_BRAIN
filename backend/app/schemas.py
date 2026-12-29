@@ -107,6 +107,7 @@ class SearchRequest(BaseModel):
 
 
 class ChatRequest(SearchRequest):
+    request_id: UUID | None = None
     conversation_id: UUID | None = None
 
 

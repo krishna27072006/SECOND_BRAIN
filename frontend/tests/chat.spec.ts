@@ -150,6 +150,10 @@ test("Chat with indexed note and paginated PDF, preview, persist and delete", as
       body: 'data: {"type":"delta","text":"Partial"}\n\ndata: {"type":"error","detail":"Please retry later."}\n\n',
     }),
   );
+  await button("Choose sources, All sources").click();
+  await page.getByLabel("Harbor pilot plan").check();
+  await button("Done").click();
+  const sent = page.waitForRequest("**/api/v1/chat");
   await message.fill("Test retry");
   await message.press("Enter");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
@@ -185,7 +189,13 @@ test("Chat with indexed note and paginated PDF, preview, persist and delete", as
         .join(""),
     }),
   );
-  await message.press("Enter");
+  const retried = page.waitForRequest("**/api/v1/chat");
+  await button("Retry").click();
+  const original = (await sent).postDataJSON();
+  expect(original.request_id).toBeTruthy();
+  expect(original.document_ids).toHaveLength(1);
+  expect((await retried).postDataJSON()).toEqual(original);
+  await expect(answer).toHaveCount(1);
   await expect(answer.locator("table")).toContainText("Days");
   await expect(answer.locator("pre code.hljs")).toContainText("print(21)");
   await expect(answer.locator("img")).toHaveCount(0);

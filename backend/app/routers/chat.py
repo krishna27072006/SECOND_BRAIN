@@ -5,7 +5,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from google.genai import errors as gemini_errors
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
 from .. import retrieval
@@ -90,7 +92,36 @@ def preview(key: UUID, user: CurrentUser, db: DB):
 
 
 def failure(exc):
-    logging.getLogger(__name__).warning("Chat request failed (%s)", type(exc).__name__)
+    code = getattr(exc, "code", None)
+    logging.getLogger(__name__).warning(
+        "Chat request failed (%s, status=%s)",
+        type(exc).__name__,
+        code if isinstance(code, int) else None,
+    )
+    if isinstance(exc, answers.InvalidEvidence):
+        return HTTPException(
+            502,
+            "The response could not be verified against your sources. Please retry.",
+        )
+    if code in (408, 504):
+        return HTTPException(504, "Gemini timed out. Please retry.")
+    if isinstance(exc, gemini_errors.APIError) and code != 429:
+        if code in (401, 403):
+            return HTTPException(
+                503, "Gemini access was denied. Check the server configuration."
+            )
+        return HTTPException(
+            503, "Gemini could not process this request. Try again shortly."
+        )
+    if isinstance(exc, ConnectionError) or type(exc).__name__ in {
+        "ConnectError",
+        "ReadError",
+        "RemoteProtocolError",
+        "NetworkError",
+    }:
+        return HTTPException(
+            502, "The server lost its connection to Gemini. Please retry."
+        )
     if getattr(exc, "code", None) == 429:
         return HTTPException(
             429, "Gemini's request limit was reached. Please try again later."
@@ -99,7 +130,11 @@ def failure(exc):
         return HTTPException(504, "The request timed out. Try again in a moment.")
     if isinstance(exc, HTTPException):
         return exc
-    return HTTPException(503, "Could not complete the request. Please retry.")
+    if isinstance(exc, ValueError):
+        return HTTPException(
+            502, "The AI response was incomplete or invalid. Please retry."
+        )
+    return HTTPException(503, "Chat is temporarily unavailable. Please retry.")
 
 
 @router.post("/search", response_model=list[Passage])
@@ -140,6 +175,7 @@ def save_pair(db, workspace, data, position, result):
             Message(
                 conversation_id=row.id,
                 position=position + offset,
+                request_id=data.request_id if offset == 1 else None,
                 role=role,
                 content=content,
                 document_ids=data.document_ids,
@@ -163,11 +199,48 @@ def event(kind, **values):
     return "data: " + json.dumps({"type": kind, **values}) + "\n\n"
 
 
+def replay(db, workspace, data):
+    if data.request_id is None:
+        return None
+    pair = db.execute(
+        select(Message, Conversation)
+        .join(Conversation)
+        .where(
+            Conversation.workspace_id == workspace,
+            Message.request_id == data.request_id,
+        )
+    ).one_or_none()
+    if not pair:
+        return None
+    question, row = pair
+    if (
+        question.content != data.question
+        or set(question.document_ids) != set(data.document_ids)
+        or (data.conversation_id and row.id != data.conversation_id)
+        or (not data.conversation_id and question.position != 1)
+    ):
+        raise HTTPException(409, "The retry no longer matches the original question.")
+    response = db.scalars(
+        select(Message).where(
+            Message.conversation_id == row.id, Message.position == question.position + 1
+        )
+    ).one()
+    return event("delta", text=response.content) + event(
+        "done",
+        thread=Thread.model_validate(row).model_dump(mode="json"),
+        sources=response.sources,
+        suggestions=response.suggestions,
+    )
+
+
 @router.post("/chat", response_class=StreamingResponse)
 @limiter.limit("15/minute")
 def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
     workspace = personal(user, db)
     ready = retrieval.validate_scope(db, workspace, data.document_ids)
+    saved_response = replay(db, workspace, data)
+    if saved_response:
+        return StreamingResponse(iter([saved_response]), media_type="text/event-stream")
     position = 0
     recent = []
     if data.conversation_id:
@@ -185,23 +258,36 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
                 break
             recent.insert(0, {"role": message.role, "text": message.content[:650]})
     previous = recent[-2]["text"] if len(recent) > 1 else ""
+    previous_answer = recent[-1]["text"] if recent else ""
+    broad = retrieval.overview(data.question, previous)
     db.commit()
 
     def fetch_hits():
         hits = retrieval.retrieve(
-            db, workspace, data.document_ids, data.question, previous
+            db,
+            workspace,
+            data.document_ids,
+            data.question,
+            previous,
+            broad=broad,
+            previous_answer=previous_answer,
         )
         db.commit()
         return hits
 
     async def stream():
-        yield event("status", text="Searching your library")
+        yield event(
+            "status",
+            text="Gathering document excerpts" if broad else "Searching your library",
+        )
         try:
             hits = await run_in_threadpool(fetch_hits) if ready else []
             if hits:
                 yield event("status", text="Reading sources")
             async with asyncio.timeout(45):
-                async for kind, value in answers.answer(data.question, recent, hits):
+                async for kind, value in answers.answer(
+                    data.question, recent, hits, broad=broad
+                ):
                     if kind == "delta":
                         yield event("delta", text=value)
                     else:
@@ -212,6 +298,11 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
             yield event("done", **saved)
         except Exception as exc:  # noqa: BLE001 - convert failures after headers to safe events
             await run_in_threadpool(db.rollback)
+            if isinstance(exc, IntegrityError) and data.request_id:
+                prior = await run_in_threadpool(replay, db, workspace, data)
+                if prior:
+                    yield prior
+                    return
             error = failure(exc)
             yield event("error", status=error.status_code, detail=error.detail)
 

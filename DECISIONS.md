@@ -30,3 +30,10 @@
 - Stream structured evidence first and verify the quote against the retrieved text before displaying answer deltas. This introduces initial latency. Quotation checks establish provenance but cannot prove every generated claim. Users can inspect the full evidence and its page.
 - Use POST with a fetch stream for session cookies, JSON request bodies and cancellation. Disable transformation of event streams because compression buffered short responses in the first browser run. Save complete exchanges together. Preserve historical quotes when the library changes and make their retention explicit.
 - Keep single-user workspaces, local storage and one API worker for this MVP. Website ingestion, transcripts, summaries and graph features remain future work.
+
+## Phase 3.1 decisions
+
+- Generic overview requests contain little topical information. Use bounded document coverage for selected summaries and hybrid search for targeted questions. English intent patterns avoid another model call but can miss unusual phrasing. Sampled overviews may omit details.
+- Let Gemini choose excerpt IDs and derive the quotation from the supplied source. Previously, an inexact model-written quotation could invalidate the entire answer and appear as missing evidence. Preserve validation and distinguish unknown IDs from an empty evidence list.
+- Preserve failed drafts in React. Store an optional request ID in PostgreSQL to recover completed exchanges after a disconnect. Retrying an upstream failure may consume provider quota. No private draft is stored in browser storage.
+- Earlier factual fixtures did not exercise broad requests, long PDF coverage or quotation drift. Maintain synthetic regressions in Git and verify private documents separately.

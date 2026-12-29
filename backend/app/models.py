@@ -111,6 +111,7 @@ class Conversation(Record, Base):
 
 
 class Message(Record, Base):
+    request_id: Mapped[UUID | None] = mapped_column(unique=True)
     __tablename__ = "messages"
     conversation_id: Mapped[UUID] = mapped_column(
         ForeignKey("conversations.id", ondelete="CASCADE")

@@ -2,7 +2,7 @@
 
 SecondBrain is a personal knowledge library for asking questions across PDFs and notes. Its goal is to make generated answers easy to check. Open a source card to read the supporting quote, see the surrounding passage and locate the original PDF page.
 
-**Phase 3 MVP** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
+**Phase 3.1 MVP** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
 
 ![A Gemini answer grounded in a team note and the second page of a PDF](docs/screenshots/chat.png)
 
@@ -42,9 +42,12 @@ flowchart LR
 ### How hybrid retrieval works
 
 1. The API extracts text page by page, creates overlapping chunks and batches embeddings. PostgreSQL stores each vector with its model, document, page and searchable text.
-2. A question is embedded once. Authorization, selected resources, processing state and vector compatibility constrain retrieval. PostgreSQL ranks up to 16 candidates by cosine distance and up to 16 by English keyword relevance.
-3. Reciprocal Rank Fusion adds `1 / (60 + rank)` per list. The five highest combined scores supply the context. The prompt includes a bounded recent history from the same source selection.
-4. Gemini returns evidence identifiers and quotes before the answer. The backend checks them against retrieved passages, streams answer text and saves the completed exchange. Source names and page numbers come from PostgreSQL.
+2. A factual question is embedded once. Authorization, selected resources, processing state and vector compatibility constrain retrieval. PostgreSQL ranks up to 16 candidates by cosine distance and up to 16 by English keyword relevance.
+3. Reciprocal Rank Fusion adds `1 / (60 + rank)` per list. The top five usually supply context. Explicit multi-source queries reserve a semantic candidate per document. The prompt includes a bounded recent history from the same source selection.
+4. Broad requests about selected resources use document order and skip query embedding. Short selections fit in a shared 24,000-character budget. Longer ones use samples across the documents. Follow-ups use recent context from the same selection.
+5. Gemini selects excerpt IDs before the answer. The server validates each ID, retrieves the exact quotation and page, streams answer text and saves the completed exchange.
+
+**Try a summary** by selecting a PDF in [AI Chat](http://localhost:3000/chat). Ask "Give me the key points" followed by "Explain the previous answer in more detail." Open a card to check the evidence. If a service fails, Retry keeps the draft and selection and reuses a request ID to recover any already committed answer.
 
 ## Run locally
 
@@ -89,7 +92,7 @@ python -m venv .venv
 .venv/Scripts/python -m uvicorn app.main:app --port 8001 --no-proxy-headers
 ```
 
-Migration 004 adds full-text indexing and conversation storage. Use one API worker. Restart it after changing the root .env.
+Migration 004 adds full-text indexing and conversation storage. Apply 005 for retry protection before starting the updated API. Existing embeddings remain compatible. Use one API worker. Restart it after changing the root .env.
 
 ### 3. Start the frontend in another terminal
 
@@ -114,7 +117,7 @@ With Docker Desktop running and Compose v2 installed, configure .env as above an
 
 ## Testing and evaluation
 
-The Phase 3 run passed **20 backend tests** including all three opt-in provider checks, and **six Edge browser tests** against the production build. Ruff, dependency checks, Alembic schema comparison, TypeScript, ESLint and Next.js build passed. The browser suite checks chat with axe-core at 1440, 820 and 390 CSS pixels. This is automated coverage. Rate limits, timeouts and service errors are simulated. A real Gemini response was tested with a synthetic two-page PDF and note.
+The Phase 3.1 run passed **34 backend tests** including all three opt-in provider checks, and **six Edge browser tests** against the production build. Ruff, dependency checks, Alembic schema comparison, TypeScript, ESLint and Next.js build passed. The browser suite checks chat with axe-core at 1440, 820 and 390 CSS pixels. This is automated coverage. Rate limits, timeouts and service errors are simulated. Live Gemini checks used a two-page test PDF, a note and a separate user-provided PDF. Private documents and conversations are excluded from this repository.
 
 Run the following against a migrated development database. Use a separate test instance without active ingestion. Live checks use provider quota. Omit the two LIVE flags for the offline AI fixtures. The switch test also loads local weights.
 
@@ -131,6 +134,8 @@ $env:LIVE_MODEL_SWITCH = "1"
 ```
 
 From frontend with both services running, run `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd test`. Install Chromium with `npx.cmd playwright install chromium` first or use `$env:BROWSER_CHANNEL="msedge"` for installed Edge. Browser tests create disposable accounts and use Gemini. Set CHAT_SHOTS=1 to refresh chat captures.
+
+The original Phase 3 factual retrieval benchmark below does not measure summary completeness.
 
 | 20 synthetic questions | Recall@1 | Recall@5 | MRR | Mean retrieval |
 | --- | ---: | ---: | ---: | ---: |
@@ -149,4 +154,4 @@ Both methods returned the same expected-source ranks. Hybrid retrieval took 4.11
 
 ## Roadmap
 
-Phases 1–3 cover authentication, the knowledge library, the approved interface refinement and hybrid chat. Phase 4 is pending approval and would add web sources, transcripts, summaries and related resources. Graph exploration, long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).
+Phases 1–3.1 cover authentication, the knowledge library, the approved interface refinement and hybrid chat. Phase 4 is pending approval and would add web sources, transcripts, summaries and related resources. Graph exploration, long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).

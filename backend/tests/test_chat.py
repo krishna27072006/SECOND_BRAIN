@@ -58,7 +58,10 @@ def reader(client, monkeypatch):
 
     async def generate(system, payload, schema):
         assert "untrusted" in system
-        yield '{"evidence":[{"id":"S1","quote":"every 42 seconds"}],"answer":"Every '
+        if "42 seconds" not in payload["passages"][0]["text"]:
+            yield '{"evidence":[],"answer":"","suggestions":[]}'
+            return
+        yield '{"evidence":[{"id":"S1.1"}],"answer":"Every '
         yield '42 seconds.","suggestions":["What flashes?"]}'
 
     monkeypatch.setattr(embeddings, "embed", embed)
@@ -132,7 +135,8 @@ def test_insufficient_injection_and_unknown_quote(reader):
         events = ask(reader, document_ids=ids)
         assert events[-1]["sources"] == []
         assert events[-2]["text"] == answers.INSUFFICIENT
-    assert answers.verified([answers.Proof(id="S7", quote="unknown")], {}) == []
+    with pytest.raises(answers.InvalidEvidence):
+        answers.verified([answers.Proof(id="S7")], {})
 
 
 @pytest.mark.parametrize("code", [429, 504, 503])
@@ -140,7 +144,7 @@ def test_no_partial_save(reader, monkeypatch, code):
     note(reader)
 
     async def broken(*args):
-        yield '{"evidence":[{"id":"S1","quote":"every 42 seconds"}],"answer":"Part'
+        yield '{"evidence":[{"id":"S1.1"}],"answer":"Part'
         if code == 504:
             raise TimeoutError()
         exc = RuntimeError("private error")
@@ -189,3 +193,172 @@ def test_live_pdf_note_and_answer(client):
         client, question="What is the exact annual salary of the pilot coordinator?"
     )
     assert missing[-2]["text"] == answers.INSUFFICIENT, missing
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "summarise this to me",
+        "Explain this PDF.",
+        "What is this document about?",
+        "Give me the key points.",
+        "Explain it in simple words.",
+        "Give me detailed notes.",
+        "What should I learn from this?",
+        "Could you walk me through both files?",
+    ],
+)
+def test_overview_intent(question):
+    assert retrieval.overview(question)
+    assert retrieval.overview("Explain the previous answer in more detail.", question)
+    assert not retrieval.overview("What is the launch date in this document?")
+
+
+def test_bounded_pdf_overview_and_retry(reader, monkeypatch):
+    with pymupdf.open() as pdf:
+        for i in range(45):
+            page = pdf.new_page()
+            page.insert_textbox(
+                (30, 30, 540, 800),
+                f"Entry {i}. " + ("The beacon flashes every 42 seconds. " * 35),
+            )
+        response = reader.post(
+            DOC + "/upload",
+            files={"file": ("Guide.pdf", pdf.tobytes(), "application/pdf")},
+        )
+    doc = response.json()["id"]
+    other = note(reader, "Do not include this unrelated file.")
+
+    def no_query(*args, **kwargs):
+        pytest.fail("overview called embeddings")
+
+    monkeypatch.setattr(embeddings, "embed", no_query)
+
+    async def generate(system, payload, schema):
+        excerpts = payload["passages"]
+        pages = {part["page"] for part in excerpts}
+        assert {1, 45} <= pages and None not in pages
+        assert sum(len(part["text"]) for part in excerpts) <= retrieval.CONTEXT_CHARS
+        yield json.dumps(
+            {
+                "evidence": [
+                    {"id": part["id"]} for part in [excerpts[0], excerpts[-1]]
+                ],
+                "answer": "The beacon flashes every 42 seconds.",
+                "suggestions": [],
+            }
+        )
+
+    monkeypatch.setattr(provider, "generate", generate)
+    data = {
+        "document_ids": [doc],
+        "question": "summarise this to me",
+        "request_id": str(uuid4()),
+    }
+    done = ask(reader, **data)[-1]
+    assert [s["page"] for s in done["sources"]] == [1, 45]
+    assert all(s["document_id"] == doc and s["quote"] for s in done["sources"])
+    monkeypatch.setattr(provider, "generate", no_query)
+    assert ask(reader, **data)[-1] == done
+    assert (
+        reader.post(API + "/chat", json={**data, "document_ids": [other]}).status_code
+        == 409
+    )
+    path = THREADS + "/" + done["thread"]["id"]
+    assert len(reader.get(path).json()["messages"]) == 2
+    assert len(reader.get(THREADS).json()) == 1
+
+
+def test_two_documents_and_follow_up(reader, monkeypatch):
+    docs = [note(reader), note(reader, "The second beacon uses solar power.")]
+    calls = []
+
+    async def generate(system, payload, schema):
+        calls.append(payload)
+        passages = payload["passages"]
+        assert len({p["document"] for p in passages}) == 2
+        yield json.dumps(
+            {
+                "evidence": [{"id": p["id"]} for p in passages],
+                "answer": "One flashes every 42 seconds. The other uses solar power.",
+                "suggestions": [],
+            }
+        )
+
+    monkeypatch.setattr(provider, "generate", generate)
+    key = None
+    for q in [
+        "Give me detailed notes.",
+        "What powers the second beacon?",
+        "Explain the previous answer in more detail.",
+    ]:
+        done = ask(reader, question=q, document_ids=docs, conversation_id=key)[-1]
+        key = done["thread"]["id"]
+        assert {s["document_id"] for s in done["sources"]} == set(docs)
+    assert calls[-1]["history"][-2]["text"] == "What powers the second beacon?"
+    assert len(reader.get(THREADS + "/" + key).json()["messages"]) == 6
+
+
+def test_bad_reference_is_retryable_not_missing_evidence(reader, monkeypatch):
+    doc = note(reader)
+
+    async def bad(*args):
+        yield '{"evidence":[{"id":"S99.1"}],"answer":"Unsupported","suggestions":[]}'
+
+    monkeypatch.setattr(provider, "generate", bad)
+    events = ask(reader, question="Summarize this", document_ids=[doc])
+    assert events[-1]["status"] == 502
+    assert all(e["type"] != "delta" for e in events)
+    assert reader.get(THREADS).json() == []
+
+
+def test_empty_pdf_and_unavailable_resource(reader):
+    with pymupdf.open() as pdf:
+        pdf.new_page()
+        res = reader.post(
+            DOC + "/upload",
+            files={"file": ("blank.pdf", pdf.tobytes(), "application/pdf")},
+        )
+    key = res.json()["id"]
+    assert reader.get(DOC + "/" + key).json()["status"] == "failed"
+    assert (
+        reader.post(
+            API + "/chat", json={"question": "Explain this PDF", "document_ids": [key]}
+        ).status_code
+        == 404
+    )
+    assert ask(reader, question="Explain this PDF")[-1]["sources"] == []
+
+
+def test_provider_refusal_without_ids(reader, monkeypatch):
+    doc = note(reader)
+
+    async def refusal(*args):
+        yield '{"evidence":[],"answer":"No salary data found.","suggestions":[]}'
+
+    monkeypatch.setattr(provider, "generate", refusal)
+    events = ask(reader, question="What is the salary?", document_ids=[doc])
+    assert events[-2]["text"] == answers.INSUFFICIENT
+    assert events[-1]["sources"] == []
+
+
+def test_network_failure_then_retry(reader, monkeypatch):
+    doc = note(reader)
+    data = {
+        "question": "Explain this PDF",
+        "request_id": str(uuid4()),
+        "document_ids": [doc],
+    }
+    with monkeypatch.context() as scoped:
+
+        async def offline(*args):
+            raise ConnectionError("private")
+            yield
+
+        scoped.setattr(provider, "generate", offline)
+        error = ask(reader, **data)[-1]
+        assert error["status"] == 502 and "connection" in error["detail"]
+        assert "private" not in error["detail"]
+        assert reader.get(THREADS).json() == []
+    assert ask(reader, **data)[-1]["type"] == "done"
+    assert len(reader.get(THREADS).json()) == 1

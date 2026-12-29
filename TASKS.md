@@ -1,6 +1,6 @@
 # SecondBrain progress
 
-**Current milestone** — Phase 3 complete. Phase 4 awaits explicit approval.
+**Current milestone** — Phase 3.1 complete. Phase 4 awaits explicit approval.
 
 ## Phase 2 · Knowledge library
 
@@ -70,3 +70,11 @@ wsl -d Ubuntu --exec bash -lc 'cd ~/secondbrain-pg && export LD_LIBRARY_PATH=$PW
 ```
 
 Use the API and web launch commands in [README](README.md) with the existing configuration. Skip provisioning and virtual environment creation when restarting.
+
+## Phase 3.1 · Chat reliability
+
+- [x] Reproduced a false insufficient-evidence response for a real selected PDF. Separate provider errors also occurred.
+- [x] Added bounded coverage, follow-up routing, multi-document representation, server-owned excerpt citations and retry protection via migration 005.
+- [x] Verified a live summary and follow-up in the production browser with the original selection. Opened a later-page preview and compared all saved quotations and pages with the original chunks. Kept private data out of Git.
+- [x] Passed 34 pytest tests with live checks enabled, six Edge tests including axe-core and retry assertions, Ruff lint and formatting, dependency checks, Alembic check, TypeScript, ESLint and the production build.
+- [x] Covered short and long PDFs, notes, multiple selections, blank resources, missing evidence, invalid IDs, timeouts, simulated throttling and duplicate submissions. Provider latency remains variable. Phase 4 remains pending.

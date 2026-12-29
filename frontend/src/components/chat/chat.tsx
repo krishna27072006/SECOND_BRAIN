@@ -29,7 +29,7 @@ import { Response } from "./response";
 const path = "conversations";
 function problem(error: unknown) {
   if (error instanceof TypeError)
-    return "Connection interrupted. Check history before retrying.";
+    return "Network connection interrupted. Please retry.";
   return error instanceof Error
     ? error.message
     : "Connection failed. Please try again.";
@@ -64,6 +64,7 @@ export default function Chat() {
   const scroll = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const pinned = useRef(true);
+  const attempt = useRef<{ key: string; id: string } | null>(null);
   const busy = loading || !!pending;
   const ready = resources.filter((r) => r.status === "completed");
   const scope =
@@ -73,6 +74,7 @@ export default function Chat() {
         ? resources.find((r) => r.id === ids[0])?.title || "Unavailable source"
         : ids.length + " sources";
   function select(thread: Thread | null, messages: Turn[] = []) {
+    attempt.current = null;
     setCurrent(thread);
     setTurns(messages);
     setDraft("");
@@ -181,6 +183,9 @@ export default function Chat() {
   async function send(value: string) {
     const question = value.trim();
     if (busy || !question || controller.current) return;
+    const key = JSON.stringify([question, current?.id, [...ids].sort()]);
+    if (attempt.current?.key !== key)
+      attempt.current = { key, id: crypto.randomUUID() };
     const abort = new AbortController();
     controller.current = abort;
     pinned.current = true;
@@ -194,6 +199,7 @@ export default function Chat() {
         question,
         current?.id ?? null,
         ids,
+        attempt.current.id,
         abort.signal,
       )) {
         if (event.type === "status") setStatus(event.text);
@@ -202,6 +208,7 @@ export default function Chat() {
           setPartial(content);
         }
         if (event.type === "done") {
+          attempt.current = null;
           const { thread, sources, suggestions } = event;
           setThreads([thread, ...threads.filter((t) => t.id !== thread.id)]);
           setTurns([
@@ -229,7 +236,7 @@ export default function Chat() {
       setDraft(question);
       setError(
         abort.signal.aborted
-          ? "Stopped. Check history before retrying."
+          ? "Stopped. Your question is ready to retry."
           : problem(e),
       );
     } finally {
@@ -451,9 +458,19 @@ export default function Chat() {
           {error && (
             <p role="alert" className="text-danger mb-3">
               {error}{" "}
-              <button className="underline" onClick={() => location.reload()}>
-                Reload
-              </button>
+              {draft.trim() ? (
+                <button
+                  className="font-semibold underline text-ink"
+                  disabled={busy}
+                  onClick={() => send(draft)}
+                >
+                  Retry
+                </button>
+              ) : (
+                <button className="underline" onClick={() => location.reload()}>
+                  Reload
+                </button>
+              )}
             </p>
           )}
           <form
