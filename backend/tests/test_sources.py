@@ -1,0 +1,304 @@
+import json
+import os
+from time import monotonic
+from typing import ClassVar
+from uuid import uuid4
+
+import pymupdf
+import pytest
+
+from app import retrieval
+from app.ai import embeddings, provider
+from app.services import public_web as web
+from app.services import video
+
+ROOT = "/api/v1/documents"
+WATCH = "https://www.youtube.com/watch?v=20SHvU2PKsM"
+PAGE = "https://www.w3.org/WAI/fundamentals/accessibility-intro/"
+
+
+def test_source_overview():
+    assert retrieval.overview("What is this video about?")
+    assert retrieval.overview("Explain this article.")
+
+
+def signup(client):
+    assert (
+        client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": f"{uuid4()}@example.com",
+                "password": str(uuid4()),
+                "name": "Test Reader",
+            },
+        ).status_code
+        == 201
+    )
+
+
+def add(client, url, kind="website", **extra):
+    res = client.post(ROOT + "/url", json={"url": url, "source_type": kind, **extra})
+    assert res.status_code == 202, res.text
+    return ROOT + "/" + res.json()["id"]
+
+
+@pytest.fixture()
+def reader(client, monkeypatch):
+    signup(client)
+
+    def embed(texts, query=False):
+        model, n = embeddings.profile()
+        return model, [
+            [0.0, 1.0] + [0.0] * (n - 2)
+            if "unrelated" in t
+            else [1.0, 0.0] + [0.0] * (n - 2)
+            for t in texts
+        ]
+
+    monkeypatch.setattr(embeddings, "embed", embed)
+    monkeypatch.setattr(
+        video,
+        "fetch",
+        lambda *args, **kwargs: (
+            b'{"title":"Test talk","author_name":"Teacher"}',
+            WATCH,
+            "application/json",
+        ),
+    )
+    return client
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///tmp/x",
+        "https://127.0.0.1",
+        "http://169.254.169.254/",
+        "http://localhost",
+        "http://[::1]",
+        "http://reader@example.org",
+        "https://example.org:444",
+        "https://10.0.0.1",
+        "https://example.org\\@example.net",
+        "https://100.64.0.1",
+    ],
+)
+def test_reject_url(url):
+    with pytest.raises(web.ImportProblem):
+        web.clean_url(url)
+
+
+def test_redirect_and_dns(monkeypatch):
+    monkeypatch.setattr(
+        web.socket,
+        "getaddrinfo",
+        lambda *a, **k: [(0, 0, 0, 0, (ip, 80)) for ip in ["1.1.1.1", "192.168.1.1"]],
+    )
+    with pytest.raises(web.ImportProblem):
+        web.resolve("example.com", 80)
+
+    class FakePool:
+        status = 302
+        headers: ClassVar[dict] = {"Location": "http://127.0.0.1/internal"}
+
+        def __init__(self, ip):
+            assert ip == "1.1.1.1"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def urlopen(self, *args, **kw):
+            assert not kw["redirect"] and kw["headers"]["Host"] == "example.com"
+            return self
+
+    monkeypatch.setattr(web, "resolve", lambda *args: "1.1.1.1")
+    monkeypatch.setattr(web.urllib3, "HTTPConnectionPool", FakePool)
+    with pytest.raises(web.ImportProblem):
+        web.fetch("http://example.com", web.HTML)
+
+
+def test_caps_and_paywall(monkeypatch):
+    class Huge:
+        headers: ClassVar[dict] = {}
+
+        def read1(self, *args, **kwargs):
+            return b"1" * 65536
+
+    with pytest.raises(web.ImportProblem):
+        web.read_body(Huge(), monotonic() + 2)
+    monkeypatch.setattr(
+        web,
+        "fetch",
+        lambda *a: (b'<div id="paywall">Unavailable</div>', PAGE, "text/html"),
+    )
+    with pytest.raises(web.ImportProblem):
+        web.article(PAGE)
+
+
+def test_import_retry_duplicates_summary_and_isolation(reader, monkeypatch):
+    def unavailable(*args):
+        raise web.ImportProblem("Unavailable")
+
+    monkeypatch.setattr(web, "fetch", unavailable)
+    path = add(reader, PAGE)
+    assert reader.get(path).json()["status"] == "failed"
+    page = (
+        b'<title>Public article</title><meta name="author" content="Teacher"><nav>Promo</nav><main><p>'
+        + b"Welcome to the web. " * 12
+        + b"</p><aside>Promo</aside><script>malicious</script></main>"
+    )
+    monkeypatch.setattr(web, "fetch", lambda *a: (page, PAGE, "text/html"))
+    assert reader.post(path + "/retry").status_code == 202
+    item = reader.get(path).json()
+    assert item["status"] == "completed" and item["source_info"]["author"] == "Teacher"
+    assert "Promo" not in str(item) and "malicious" not in str(item)
+    assert (
+        reader.post(ROOT + "/url", json={"url": PAGE + "#fragment"}).status_code == 409
+    )
+    other = add(reader, "https://example.org/duplicate")
+    assert "already" in reader.get(other).json()["error"]
+    note = reader.post(
+        ROOT + "/notes", json={"title": "Web", "body": "Welcome to the web."}
+    ).json()
+    reader.post(ROOT + "/notes", json={"title": "Other", "body": "unrelated"})
+    assert [r["id"] for r in reader.get(path + "/related").json()] == [note["id"]]
+    calls = []
+
+    async def generate(*args):
+        calls.append(1)
+        yield '{"evidence":[{"id":"S1.1"}],"answer":"The web.","suggestions":[]}'
+
+    monkeypatch.setattr(provider, "generate", generate)
+    np = ROOT + "/" + note["id"]
+    for _ in range(2):
+        assert reader.post(np + "/summary").json()["text"] == "The web."
+    assert len(calls) == 1
+    assert reader.get(np).json()["summary"]["sources"]
+    reader.patch(np, json={"body": "Changed resource text."})
+    assert reader.get(np).json()["summary"] is None
+    assert reader.post(np + "/summary").status_code == 200 and len(calls) == 2
+    signup(reader)
+    assert reader.get(path).status_code == 404
+    assert reader.get(path + "/related").status_code == 404
+    assert reader.post(np + "/summary").status_code == 404
+    assert reader.post(path + "/retry").status_code == 404
+
+
+def test_video_retry_and_timecodes(reader):
+    path = add(reader, "https://youtu.be/abcdefghijk", "youtube")
+    assert reader.get(path).json()["status"] == "failed"
+    assert (
+        reader.post(
+            path + "/retry",
+            json={"transcript": "0:00\nFirst point\n01:15 Another point"},
+        ).status_code
+        == 202
+    )
+    item = reader.get(path).json()
+    assert [row["seconds"] for row in item["preview"]] == [0, 75]
+    assert item["title"] == "Test talk" and item["source_info"]["author"] == "Teacher"
+    assert (
+        reader.post(
+            ROOT + "/url",
+            json={
+                "url": "https://youtube.com/shorts/abcdefghijk",
+                "source_type": "youtube",
+            },
+        ).status_code
+        == 409
+    )
+    assert (
+        reader.post(
+            ROOT + "/url",
+            json={"url": "https://example.org/video", "source_type": "youtube"},
+        ).status_code
+        == 422
+    )
+    assert video.timeline("WEBVTT\n\n00:01:15.000 --> 00:01:20.000\nHello")[0] == (
+        75,
+        "Hello",
+    )
+    assert video.timeline("Plain transcript") == [(None, "Plain transcript")]
+
+
+@pytest.mark.skipif(
+    os.getenv("LIVE_SOURCES") != "1", reason="Public network and Gemini quota"
+)
+def test_public_sources(client):
+    signup(client)
+    site = client.get(add(client, PAGE)).json()
+    talk = client.get(add(client, WATCH, "youtube")).json()
+    assert site["status"] == "completed", site["error"]
+    assert talk["status"] == "completed", talk["error"]
+    assert site["chunk_count"] > 0 and talk["chunk_count"] > 1
+    assert any(c["seconds"] > 0 for c in talk["preview"])
+    related = client.get(ROOT + "/" + site["id"] + "/related").json()
+    assert talk["id"] in [r["id"] for r in related]
+    note = client.post(
+        ROOT + "/notes",
+        json={
+            "title": "Access review",
+            "body": "Web accessibility review. Test keyboard navigation, accessible labels and text alternatives for images.",
+        },
+    ).json()
+    with pymupdf.open() as pdf:
+        pdf.new_page().insert_text(
+            (72, 72),
+            "Web accessibility includes keyboard navigation and captions for videos.",
+        )
+        paper = client.post(
+            ROOT + "/upload",
+            files={"file": ("Access.pdf", pdf.tobytes(), "application/pdf")},
+        ).json()
+    client.post(
+        ROOT + "/notes",
+        json={
+            "title": "Recipe",
+            "body": "Blend garlic, basil and pine nuts with olive oil and serve with spaghetti.",
+        },
+    )
+    matches = client.get(ROOT + "/" + site["id"] + "/related").json()
+    print("Top related types:", [r["source_type"] for r in matches])
+    assert all(r["title"] != "Recipe" for r in matches)
+    hits = client.post(
+        "/api/v1/search",
+        json={
+            "question": "Why does web accessibility matter?",
+            "document_ids": [site["id"], talk["id"], note["id"], paper["id"]],
+        },
+    ).json()
+    assert {p["source_url"] for p in hits} == {PAGE, WATCH, None}
+    assert {p["source_type"] for p in hits} == {"pdf", "note", "website", "youtube"}
+    assert all(p["seconds"] is not None for p in hits if p["source_type"] == "youtube")
+    print("Public article and video chunks", site["chunk_count"], talk["chunk_count"])
+
+
+def test_citation_persistence(reader, monkeypatch):
+    path = add(reader, WATCH, "youtube", transcript="1:25 Keyboard navigation.")
+
+    async def generate(*args):
+        yield '{"evidence":[{"id":"S1.1"}],"answer":"Keyboard navigation","suggestions":[]}'
+
+    monkeypatch.setattr(provider, "generate", generate)
+    doc = reader.get(path).json()
+    assert doc["status"] == "completed"
+    res = reader.post(
+        "/api/v1/chat", json={"question": "Explain this", "document_ids": [doc["id"]]}
+    )
+    done = json.loads(res.text.strip().split("data: ")[-1])
+    source = done["sources"][0]
+    assert (
+        source["seconds"] == 85
+        and source["source_url"] == WATCH
+        and source["source_type"] == "youtube"
+    )
+    assert reader.get("/api/v1/conversations/" + done["thread"]["id"]).json()[
+        "messages"
+    ][1]["sources"] == [source]
+    assert reader.get(path + "/summary").status_code == 405
+    assert reader.post(path + "/summary").json()["sources"] == [source]
+    signup(reader)
+    assert reader.get("/api/v1/sources/" + source["chunk_id"]).status_code == 404

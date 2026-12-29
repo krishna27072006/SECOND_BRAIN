@@ -72,7 +72,16 @@ def remove(key: UUID, user: CurrentUser, db: DB):
 @router.get("/sources/{key}", response_model=Passage)
 def preview(key: UUID, user: CurrentUser, db: DB):
     row = db.execute(
-        select(Chunk.id, Chunk.document_id, Document.title, Chunk.page, Chunk.content)
+        select(
+            Chunk.id,
+            Chunk.document_id,
+            Document.title,
+            Chunk.page,
+            Document.source_url,
+            Document.source_type,
+            Chunk.seconds,
+            Chunk.content,
+        )
         .join(Document)
         .where(
             Document.workspace_id == personal(user, db),
@@ -87,6 +96,9 @@ def preview(key: UUID, user: CurrentUser, db: DB):
         document_id=row.document_id,
         title=row.title,
         page=row.page,
+        source_url=row.source_url,
+        source_type=row.source_type,
+        seconds=row.seconds,
         content=row.content,
     )
 

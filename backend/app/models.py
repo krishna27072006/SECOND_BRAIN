@@ -73,11 +73,17 @@ class Document(Record, Base):
     source_type: Mapped[str]
     content_hash: Mapped[str]
     tags: Mapped[list[str]] = mapped_column(ARRAY(String))
+    source_url: Mapped[str | None]
+    source_info: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    summary: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     body: Mapped[str | None]
     status: Mapped[str] = mapped_column(default="pending")
     error: Mapped[str | None]
     chunk_count: Mapped[int] = mapped_column(default=0)
-    __table_args__ = (UniqueConstraint("workspace_id", "content_hash"),)
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "content_hash"),
+        UniqueConstraint("workspace_id", "source_url", name="uq_resource_url"),
+    )
 
 
 class Chunk(Record, Base):
@@ -87,6 +93,7 @@ class Chunk(Record, Base):
     )
     position: Mapped[int]
     page: Mapped[int | None]
+    seconds: Mapped[int | None]
     content: Mapped[str]
     embedding_model: Mapped[str]
     search_vector: Mapped[str] = mapped_column(

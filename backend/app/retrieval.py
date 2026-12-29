@@ -82,9 +82,9 @@ BROAD = re.compile(
     r"\b(summari[sz]\w*|summary|overview|recap|takeaways?|outline|synopsis|gist|highlights?|tldr|tl;dr)\b"
     r"|\b(key|main|important|central|essential|major)\s+(points?|ideas?|concepts?|themes?|lessons?|findings?)\b"
     r"|\b(detailed|study|revision|class)\s+notes\b|\b(notes|learn|understand|remember)\b.{0,32}\b(this|these|it|from)\b"
-    r"|\b(explain|describe|break down|walk me through|teach me|simplify)\s+((this|the|these|my|both|selected|each|all)\s+)*(pdfs?|documents?|files?|notes?|resources?|sources?|papers?|material|content|text|chapters?)\b"
+    r"|\b(explain|describe|break down|walk me through|teach me|simplify)\s+((this|the|these|my|both|selected|each|all)\s+)*(pdfs?|videos?|websites?|articles?|transcripts?|web pages?|documents?|files?|notes?|resources?|sources?|papers?|material|content|text|chapters?)\b"
     r"|\b(explain|describe|simplify|break down)\s+(this|it|these)(?:\s+(?:to me|in .+|simply))?[?.! ]*$"
-    r"|\bwhat.{0,45}\b(this|it|these|pdfs?|documents?|files?|notes?|papers?)\s+(about|cover|discuss|say)\b",
+    r"|\bwhat.{0,45}\b(this|it|these|pdfs?|videos?|websites?|articles?|transcripts?|web pages?|documents?|files?|notes?|papers?)\s+(about|cover|discuss|say)\b",
     re.IGNORECASE,
 )
 
@@ -159,6 +159,9 @@ def coverage(db, workspace, ids):
             Chunk.document_id,
             Document.title,
             Chunk.page,
+            Document.source_url,
+            Document.source_type,
+            Chunk.seconds,
             func.left(Chunk.content, case(sizes, value=Chunk.id)),
         )
         .join(Document)
@@ -170,8 +173,17 @@ def coverage(db, workspace, ids):
         .order_by(Chunk.document_id, Chunk.position)
     )
     return [
-        Passage(chunk_id=key, document_id=doc, title=title, page=page, content=text)
-        for key, doc, title, page, text in data
+        Passage(
+            chunk_id=key,
+            document_id=doc,
+            title=title,
+            page=page,
+            source_url=url,
+            source_type=kind,
+            seconds=seconds,
+            content=text,
+        )
+        for key, doc, title, page, url, kind, seconds, text in data
     ]
 
 
@@ -206,7 +218,16 @@ def retrieve(
         best = list(dict.fromkeys([*per_doc, *ranking]))[: max(TOP_K, len(per_doc))]
     limit = min(4000, CONTEXT_CHARS // max(1, len(best)))
     data = db.execute(
-        select(Chunk.id, Chunk.document_id, Document.title, Chunk.page, Chunk.content)
+        select(
+            Chunk.id,
+            Chunk.document_id,
+            Document.title,
+            Chunk.page,
+            Document.source_url,
+            Document.source_type,
+            Chunk.seconds,
+            Chunk.content,
+        )
         .join(Document)
         .where(
             Document.workspace_id == workspace,
@@ -220,8 +241,11 @@ def retrieve(
             document_id=doc,
             title=title,
             page=page,
+            source_url=url,
+            source_type=kind,
+            seconds=seconds,
             content=content[:limit],
         )
-        for key, doc, title, page, content in data
+        for key, doc, title, page, url, kind, seconds, content in data
     }
     return [passages[key] for key in best if key in passages]

@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from . import ingestion
 from .config import settings
 from .dependencies import DB, limiter
-from .routers import auth, chat, documents, workspaces
+from .routers import auth, chat, documents, insights, workspaces
 
 
 @asynccontextmanager
@@ -23,7 +23,13 @@ async def lifespan(app):
 
 app = FastAPI(title="SecondBrain", lifespan=lifespan)
 app.state.limiter = limiter
-for router in (auth.router, workspaces.router, documents.router, chat.router):
+for router in (
+    auth.router,
+    workspaces.router,
+    documents.router,
+    chat.router,
+    insights.router,
+):
     app.include_router(router, prefix="/api/v1")
 
 

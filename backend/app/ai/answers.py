@@ -22,7 +22,9 @@ Use exact excerpt IDs from the passages for evidence. Choose excerpts that direc
 the answer. Never invent IDs or rewrite quotes. For overviews cover the main ideas across
 the supplied material, cite representative excerpts from each relevant document and note
 that longer documents may be sampled. 'This' and 'it' refer to the selected material unless
-the question refers to a previous answer. Resolve follow-ups using recent conversation. Cite only passages actually used. Every claim needs support. Use concise Markdown,
+the question refers to a previous answer. If the user asks for multiple sources, address each
+relevant document and cite its supporting excerpts. Identify articles and video transcripts by
+their supplied type. Never invent a timestamp or URL. Resolve follow-ups using recent conversation. Cite only passages actually used. Every claim needs support. Use concise Markdown,
 tables or fenced code with language when helpful. Do not include citations, source IDs, file
 names or page numbers in the answer body. The application renders the verified sources.
 Include up to two short relevant follow-up questions answerable from these passages."""
@@ -105,6 +107,7 @@ async def answer(question, history, hits, *, broad=False):
                 {
                     "id": key,
                     "document": groups[hit.document_id],
+                    "type": hit.source_type,
                     "page": hit.page,
                     "text": quote,
                 }

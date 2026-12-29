@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -67,6 +67,22 @@ class Note(Metadata):
     body: Body
 
 
+class Link(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(max_length=2048)
+    source_type: Literal["website", "youtube"] = "website"
+    title: Title | None = None
+    tags: list[Tag] = Field(default_factory=list, max_length=12)
+    transcript: Body | None = None
+    captions_url: str | None = Field(None, max_length=2048)
+
+
+class RetryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    transcript: Body | None = None
+    captions_url: str | None = Field(None, max_length=2048)
+
+
 class Edit(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: Title | None = None
@@ -80,17 +96,21 @@ class Resource(Metadata):
     workspace_id: UUID
     created_at: datetime
     source_type: str
+    source_url: str | None = None
     status: str
     error: str | None
     chunk_count: int
 
 
 class Preview(BaseModel):
+    seconds: int | None = Field(None, exclude_if=lambda v: v is None)
     page: int | None
     content: str
 
 
 class Detail(Resource):
+    source_info: dict | None = None
+    summary: dict | None = None
     body: str | None
     preview: list[Preview]
 
@@ -111,19 +131,21 @@ class ChatRequest(SearchRequest):
     conversation_id: UUID | None = None
 
 
-class Passage(BaseModel):
+class SourceLocation(BaseModel):
+    source_url: str | None = None
+    seconds: int | None = None
+    source_type: str | None = None
     chunk_id: UUID
     document_id: UUID
     title: str
     page: int | None
+
+
+class Passage(SourceLocation):
     content: str
 
 
-class Citation(BaseModel):
-    chunk_id: UUID
-    document_id: UUID
-    title: str
-    page: int | None
+class Citation(SourceLocation):
     quote: str
 
 

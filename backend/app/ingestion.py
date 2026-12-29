@@ -1,10 +1,12 @@
 import logging
 import re
 import unicodedata
+from hashlib import sha256
 from uuid import UUID
 
 import pymupdf
 from sqlalchemy import delete, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from .ai import embeddings
@@ -12,7 +14,9 @@ from .config import settings
 from .database import engine
 from .models import Chunk, Document
 from .reembed import ensure_compatible, lock_writes
+from .services.public_web import ImportProblem, article
 from .services.storage import location, pdf_lock
+from .services.video import video
 
 sessions = sessionmaker(engine, expire_on_commit=False)
 ACTIVE = ("pending", "processing")
@@ -57,15 +61,13 @@ def pages(document):
             yield page.number + 1, page.get_text(sort=True)
 
 
-def extract(document):
+def extract(document, segments=None):
     pieces = []
     length = 0
-    for page, text in pages(document):
+    for page, text in pages(document) if segments is None else segments:
         length += len(text)
         if length > 1_000_000:
-            raise ExtractionError(
-                "Too much text. Split the document into smaller PDFs."
-            )
+            raise ExtractionError("Too much text. Try a shorter resource.")
         for content in split(text):
             pieces.append((page, content))
             if len(pieces) > 500:
@@ -88,7 +90,28 @@ def process(document_id: UUID):
         return
     message = "Could not read the source. Check the original and retry."
     try:
-        pieces = extract(doc)
+        if doc.source_url:
+            info = doc.source_info or {}
+            if doc.source_type == "website":
+                title, meta, segments = article(doc.source_url)
+            else:
+                title, meta, segments = video(
+                    doc.source_url, doc.body, info.get("captions_url")
+                )
+            pieces = extract(doc, segments)
+            digest = sha256(
+                " ".join(" ".join(t.split()) for _, t in segments).encode()
+            ).hexdigest()
+            with sessions.begin() as db:
+                current = db.get(Document, document_id, with_for_update=True)
+                if not current or current.status != "processing":
+                    return
+                current.content_hash = digest
+                if title and info.get("auto_title"):
+                    current.title = " ".join(title.split())[:200] or current.title
+                current.source_info = {**info, **meta}
+        else:
+            pieces = extract(doc)
         message = (
             "Embedding failed. Check the model configuration or connection and retry."
         )
@@ -110,7 +133,8 @@ def process(document_id: UUID):
                     Chunk(
                         document_id=document_id,
                         position=position,
-                        page=page,
+                        page=page if doc.source_type == "pdf" else None,
+                        seconds=page if doc.source_type == "youtube" else None,
                         content=content,
                         embedding_model=model,
                         embedding=vector,
@@ -120,7 +144,10 @@ def process(document_id: UUID):
             current.chunk_count = len(pieces)
             current.error = None
         return
-    except ExtractionError as exc:
+    except IntegrityError as exc:
+        if getattr(exc.orig, "sqlstate", None) == "23505":
+            message = "This content is already in your library."
+    except (ImportProblem, ExtractionError) as exc:
         message = str(exc)
     except Exception as exc:  # noqa: BLE001 - provider errors must not expose document text or credentials
         logging.getLogger(__name__).warning(

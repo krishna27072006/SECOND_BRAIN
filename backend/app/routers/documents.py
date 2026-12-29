@@ -1,4 +1,5 @@
 from hashlib import sha256
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Request, UploadFile
@@ -10,8 +11,9 @@ from ..config import settings
 from ..dependencies import DB, CurrentUser, limiter
 from ..ingestion import ACTIVE, process
 from ..models import Chunk, Document, Workspace
-from ..schemas import Detail, Edit, Metadata, Note, Preview, Resource
-from ..services import storage
+from ..schemas import Detail, Edit, Link, Metadata, Note, Preview, Resource, RetryInput
+from ..services import storage, video
+from ..services.public_web import ImportProblem, clean_url
 from .workspaces import owned_by
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -98,6 +100,50 @@ def note(
     return create(user, db, tasks, data, data.body.encode(), "note")
 
 
+def captions_link(data):
+    if data.captions_url and data.transcript:
+        raise HTTPException(422, "Choose either a captions link or pasted text.")
+    if data.captions_url:
+        try:
+            return clean_url(data.captions_url)
+        except ImportProblem as exc:
+            raise HTTPException(422, str(exc)) from None
+    return None
+
+
+@router.post("/url", response_model=Resource, status_code=202)
+@limiter.limit("12/minute")
+def add_link(
+    request: Request, data: Link, user: CurrentUser, db: DB, tasks: BackgroundTasks
+):
+    try:
+        url = (
+            video.canonical(data.url)
+            if data.source_type == "youtube"
+            else clean_url(data.url)
+        )
+    except ImportProblem as exc:
+        raise HTTPException(422, str(exc)) from None
+    if data.source_type == "website" and (
+        data.transcript or data.captions_url or urlsplit(url).hostname in video.HOSTS
+    ):
+        raise HTTPException(422, "Use the YouTube tab for videos and transcripts.")
+    doc = Document(
+        workspace_id=personal(user, db),
+        source_url=url,
+        source_type=data.source_type,
+        title=data.title or urlsplit(url).hostname[:200],
+        tags=list(dict.fromkeys(data.tags)),
+        body=data.transcript,
+        content_hash=sha256(("url:" + url).encode()).hexdigest(),
+        source_info={"auto_title": not data.title, "captions_url": captions_link(data)},
+    )
+    db.add(doc)
+    save(db)
+    tasks.add_task(process, doc.id)
+    return doc
+
+
 @router.get("", response_model=list[Resource])
 def resources(user: CurrentUser, db: DB):
     return db.scalars(
@@ -116,15 +162,19 @@ def configuration(user: CurrentUser):
 def detail(document_id: UUID, user: CurrentUser, db: DB):
     doc = find(user, db, document_id)
     chunks = db.execute(
-        select(Chunk.page, Chunk.content)
+        select(Chunk.page, Chunk.seconds, Chunk.content)
         .where(Chunk.document_id == doc.id)
         .order_by(Chunk.position)
         .limit(5)
     )
     return Detail(
         **Resource.model_validate(doc).model_dump(),
-        body=doc.body,
-        preview=[Preview(page=p, content=t) for p, t in chunks],
+        body=doc.body if doc.source_type == "note" else None,
+        source_info=doc.source_info,
+        summary=doc.summary,
+        preview=[
+            Preview(page=p, seconds=seconds, content=t) for p, seconds, t in chunks
+        ],
     )
 
 
@@ -135,6 +185,8 @@ def edit(
     doc = find(user, db, document_id, True)
     if data.title is not None:
         doc.title = data.title
+        if doc.source_url:
+            doc.source_info = {**doc.source_info, "auto_title": False}
     if data.tags is not None:
         doc.tags = list(dict.fromkeys(data.tags))
     if data.body is not None and data.body != doc.body:
@@ -142,6 +194,7 @@ def edit(
             raise HTTPException(422, "Only notes have editable text.")
         if doc.status in ACTIVE:
             raise HTTPException(409, "Wait for processing to finish.")
+        doc.summary = None
         doc.body = data.body
         doc.content_hash = sha256(doc.body.encode()).hexdigest()
         db.execute(delete(Chunk).where(Chunk.document_id == doc.id))
@@ -154,10 +207,23 @@ def edit(
 
 
 @router.post("/{document_id}/retry", response_model=Resource, status_code=202)
-def retry(document_id: UUID, user: CurrentUser, db: DB, tasks: BackgroundTasks):
+@limiter.limit("12/minute")
+def retry(
+    request: Request,
+    document_id: UUID,
+    user: CurrentUser,
+    db: DB,
+    tasks: BackgroundTasks,
+    data: RetryInput | None = None,
+):
     doc = find(user, db, document_id, True)
     if doc.status != "failed":
         raise HTTPException(409, "Only failed resources can be retried.")
+    if data and (data.transcript or data.captions_url):
+        if doc.source_type != "youtube":
+            raise HTTPException(422, "Transcripts require a video.")
+        doc.body = data.transcript
+        doc.source_info = {**doc.source_info, "captions_url": captions_link(data)}
     doc.status = "pending"
     doc.error = None
     save(db)
