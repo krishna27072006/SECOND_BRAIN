@@ -24,6 +24,7 @@ import {
   type History,
 } from "@/lib/chat";
 import { documents, type Resource } from "@/lib/documents";
+import { sourceLabel, Origin, names } from "../sources";
 import { Response } from "./response";
 
 const path = "conversations";
@@ -371,8 +372,8 @@ export default function Chat() {
                     </h2>
                     <p className="text-muted mt-2 mb-7">
                       {ready.length
-                        ? "Explore your PDFs and notes with answers linked to their sources."
-                        : "Add a PDF or note to start asking questions once it’s indexed."}
+                        ? "Explore your library with answers linked to their sources."
+                        : "Add a resource to start asking questions once it’s indexed."}
                     </p>
                     {starters.map((r) => (
                       <button
@@ -382,7 +383,9 @@ export default function Chat() {
                           setIds([r.id]);
                           setDraft(
                             "What are the key points in this " +
-                              (r.source_type === "pdf" ? "PDF" : "note") +
+                              (r.source_type === "youtube"
+                                ? "video transcript"
+                                : names[r.source_type]) +
                               "?",
                           );
                           input.current?.focus();
@@ -564,9 +567,8 @@ export default function Chat() {
         {modal === "Source preview" && source && (
           <div className="wrap-anywhere">
             <h3 className="font-semibold">{source.title}</h3>
-            <p className="text-muted text-xs mt-1">
-              {source.page ? "PDF · Page " + source.page : "Personal note"}
-            </p>
+            <p className="text-muted text-xs mt-1">{sourceLabel(source)}</p>
+            <Origin url={source.source_url} seconds={source.seconds} />
             <blockquote className="my-4 pl-3 border-l-2 border-accent leading-6">
               {source.quote}
             </blockquote>

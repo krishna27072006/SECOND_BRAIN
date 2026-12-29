@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   BookOpen,
-  FileText,
   NotebookPen,
   Search,
   ArrowUpRight,
@@ -27,6 +26,7 @@ import {
 } from "@/lib/documents";
 import { Button } from "./ui/button";
 import { Paper } from "./library-art";
+import { icons, names } from "./sources";
 import ResourceDialog from "./resource-dialog";
 
 function Status({ item }: { item: Resource }) {
@@ -109,7 +109,8 @@ export default function Library({ compact = false }: { compact?: boolean }) {
   const [config, setConfig] = useState<Config>();
   const [query, setQuery] = useState("");
   const kind =
-    !compact && ["pdf", "note"].includes(params.get("type") ?? "")
+    !compact &&
+    ["pdf", "note", "website", "youtube"].includes(params.get("type") ?? "")
       ? params.get("type")
       : "all";
   const [selection, setSelection] = useState<string | null>(
@@ -161,7 +162,7 @@ export default function Library({ compact = false }: { compact?: boolean }) {
   const visible = (items ?? []).filter(
     (item) =>
       (kind === "all" || item.source_type === kind) &&
-      [item.title, ...item.tags]
+      [item.title, item.source_url, ...item.tags]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -252,11 +253,13 @@ export default function Library({ compact = false }: { compact?: boolean }) {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            <div className="flex bg-panel rounded-lg border p-1 mr-auto">
+            <div className="flex flex-wrap bg-panel rounded-lg border p-1 mr-auto">
               {[
                 ["all", "All"],
                 ["pdf", "PDFs"],
                 ["note", "Notes"],
+                ["website", "Websites"],
+                ["youtube", "YouTube"],
               ].map(([id, label]) => (
                 <button
                   key={id}
@@ -269,7 +272,7 @@ export default function Library({ compact = false }: { compact?: boolean }) {
                     );
                   }}
                   className={
-                    "flex-1 h-[30px] px-2.5 sm:px-4 text-[13px] font-medium rounded-md " +
+                    "flex-1 h-[32px] px-2 sm:px-3 text-[13px] font-medium rounded-md " +
                     (kind === id
                       ? "bg-line text-ink shadow-sm"
                       : "text-muted hover:text-ink")
@@ -325,8 +328,8 @@ export default function Library({ compact = false }: { compact?: boolean }) {
             {items.length
               ? "Try another title, tag or resource type."
               : compact
-                ? "Your latest PDFs and notes will appear here."
-                : "Upload a PDF or write your first note."}
+                ? "Your latest resources will appear here."
+                : "Add a PDF, note, website or YouTube transcript."}
           </p>
           {!compact &&
             (items.length ? (
@@ -363,7 +366,7 @@ export default function Library({ compact = false }: { compact?: boolean }) {
           </div>
           <AnimatePresence initial={false}>
             {visible.slice(0, compact ? 3 : undefined).map((item) => {
-              const Icon = item.source_type === "pdf" ? FileText : NotebookPen;
+              const Icon = icons[item.source_type];
               const date = new Date(item.created_at).toLocaleDateString(
                 "en-US",
                 { month: "short", day: "numeric", year: "numeric" },
@@ -403,7 +406,7 @@ export default function Library({ compact = false }: { compact?: boolean }) {
                         {item.title}
                       </span>
                       <span className="block truncate mt-1 text-xs text-muted">
-                        {item.source_type === "pdf" ? "PDF" : "Note"}
+                        {names[item.source_type]}
                         <span className="md:hidden"> · {date}</span>
                         {item.tags.map((t) => (
                           <span key={t} className="ml-2">
@@ -430,6 +433,7 @@ export default function Library({ compact = false }: { compact?: boolean }) {
       {selection && config && (
         <ResourceDialog
           key={selection}
+          onSelect={setSelection}
           item={selected}
           initial={selection}
           config={config}

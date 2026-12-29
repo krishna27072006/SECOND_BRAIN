@@ -1,3 +1,4 @@
+import { audit } from "./audit";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 test("Chat with indexed note and paginated PDF, preview, persist and delete", async ({
@@ -13,34 +14,6 @@ test("Chat with indexed note and paginated PDF, preview, persist and delete", as
         path: "../docs/screenshots/" + name + ".png",
         animations: "disabled",
       });
-  };
-  const audit = async () => {
-    await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
-    const findings = await page.evaluate(async () => {
-      const engine = (
-        window as typeof window & { axe: typeof import("axe-core") }
-      ).axe;
-      return (
-        await engine.run({
-          runOnly: {
-            type: "tag",
-            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
-          },
-        })
-      ).violations.map((v) => [
-        v.id,
-        v.nodes.map((n) => n.target),
-        v.nodes[0].failureSummary,
-      ]);
-    });
-    expect.soft(findings).toEqual([]);
-    expect
-      .soft(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      )
-      .toBeTruthy();
   };
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/register");
@@ -79,7 +52,7 @@ test("Chat with indexed note and paginated PDF, preview, persist and delete", as
   await indexed("Harbor pilot plan");
   await page.getByRole("link", { name: "AI Chat" }).click();
   await expect(page.getByText("Explore Harbor pilot plan")).toBeVisible();
-  await audit();
+  await audit(page);
   await capture("chat-start");
   const message = page.getByLabel("Message", { exact: true });
   await message.fill(
@@ -95,14 +68,14 @@ test("Chat with indexed note and paginated PDF, preview, persist and delete", as
   await expect(answer).toContainText("Soto");
   await expect(answer).toContainText("2031");
   await expect(button("Copy response")).toBeVisible();
-  await audit();
+  await audit(page);
   await capture("chat");
   const pdf = page.getByRole("button", { name: /Harbor pilot plan.*Page 2/ });
   await pdf.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("three weeks");
   await expect(dialog).toContainText("Full passage");
-  await audit();
+  await audit(page);
   await capture("chat-preview");
   await page.keyboard.press("Escape");
   await page
@@ -119,9 +92,9 @@ test("Chat with indexed note and paginated PDF, preview, persist and delete", as
   await page.reload();
   await expect(answer).toContainText("Helsinki");
   await page.setViewportSize({ width: 820, height: 950 });
-  await audit();
+  await audit(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await audit();
+  await audit(page);
   await capture("chat-mobile");
   await button("New chat").click();
   await button("Chat history").click();

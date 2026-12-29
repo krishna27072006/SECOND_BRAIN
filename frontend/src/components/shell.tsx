@@ -27,6 +27,8 @@ import {
   ChevronRight,
   PanelLeft,
   FileText,
+  Globe,
+  Play,
   NotebookPen,
   ChevronsUpDown,
 } from "lucide-react";
@@ -47,6 +49,8 @@ const links = [
   ["AI Chat", "/chat", MessageSquareText],
   ["PDFs", "/library?type=pdf", FileText],
   ["Notes", "/library?type=note", NotebookPen],
+  ["Websites", "/library?type=website", Globe],
+  ["YouTube", "/library?type=youtube", Play],
 ] as const;
 export default function Shell({
   profile,
@@ -65,11 +69,9 @@ export default function Shell({
   const active = chat
     ? 2
     : library
-      ? params.get("type") === "pdf"
-        ? 3
-        : params.get("type") === "note"
-          ? 4
-          : 1
+      ? ((
+          { pdf: 3, note: 4, website: 5, youtube: 6 } as Record<string, number>
+        )[params.get("type") ?? ""] ?? 1)
       : 0;
   const title = chat ? "AI Chat" : library ? "Knowledge Library" : "Dashboard";
   const initials = profile.name

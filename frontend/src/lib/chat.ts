@@ -5,6 +5,9 @@ export type Source = {
   title: string;
   page: number | null;
   quote: string;
+  source_type?: import("./documents").Resource["source_type"];
+  source_url?: string | null;
+  seconds?: number | null;
 };
 export type Turn = {
   role: "user" | "assistant";

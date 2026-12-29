@@ -1,13 +1,14 @@
 "use client";
 import { useState, useRef, useEffect, type FormEvent } from "react";
+import { X, Trash2, RotateCw, Upload } from "lucide-react";
 import {
-  X,
-  NotebookPen,
-  FileText,
-  Trash2,
-  RotateCw,
-  Upload,
-} from "lucide-react";
+  Origin,
+  icons,
+  names,
+  TranscriptFields,
+  transcriptData,
+} from "./sources";
+import { ResourceInsights } from "./resource-insights";
 import { Button } from "./ui/button";
 import {
   documents,
@@ -23,6 +24,7 @@ type Props = {
   config: Config;
   onChange: (message: string) => void;
   onClose: () => void;
+  onSelect: (id: string) => void;
 };
 
 export default function ResourceDialog({
@@ -31,6 +33,7 @@ export default function ResourceDialog({
   config,
   onChange,
   onClose,
+  onSelect,
 }: Props) {
   const modal = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<Detail>();
@@ -82,7 +85,9 @@ export default function ResourceDialog({
               ? "Changes saved"
               : kind === "pdf"
                 ? "PDF uploaded"
-                : "Note created",
+                : kind === "note"
+                  ? "Note created"
+                  : "Import started",
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Please try again.");
@@ -97,7 +102,15 @@ export default function ResourceDialog({
       .map((t) => t.trim())
       .filter(Boolean);
     const title = String(form.get("title")).trim();
-    if (!item && kind === "pdf") {
+    if (!item && (kind === "website" || kind === "youtube")) {
+      void send("/url", "POST", {
+        url: form.get("url"),
+        title: title || undefined,
+        tags,
+        source_type: kind,
+        ...transcriptData(form),
+      });
+    } else if (!item && kind === "pdf") {
       const file = form.get("file") as File;
       if (file.size > config.max_pdf_mb * 1024 ** 2) {
         setError("Select a smaller PDF.");
@@ -183,12 +196,57 @@ export default function ResourceDialog({
               </span>
             ))}
           </div>
+          <Origin url={item.source_url} />
+          {detail?.source_info && (
+            <div className="text-xs text-muted wrap-anywhere">
+              {[
+                detail.source_info.publisher,
+                detail.source_info.author,
+                detail.source_info.published,
+                detail.source_info.transcript,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              {detail.source_info.captions_url && (
+                <div>
+                  <Origin
+                    label="Caption source"
+                    url={detail.source_info.captions_url}
+                  />
+                </div>
+              )}
+            </div>
+          )}
           {item.error && (
             <p role="alert" className="mt-5 text-danger">
               {item.error}
             </p>
           )}
-          <div className="enter my-5 bg-field rounded-xl border p-5 max-h-[48dvh] overflow-y-auto wrap-anywhere">
+          {item.status === "failed" && kind === "youtube" && (
+            <form
+              id="transcript-retry"
+              className="mt-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send(
+                  path + "/retry",
+                  "POST",
+                  transcriptData(new FormData(e.currentTarget)),
+                );
+              }}
+            >
+              <TranscriptFields />
+            </form>
+          )}
+          {detail?.status === "completed" && (
+            <ResourceInsights detail={detail} onSelect={onSelect} />
+          )}
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Original content"
+            className="enter my-5 bg-field rounded-xl border p-5 max-h-[48dvh] overflow-y-auto wrap-anywhere"
+          >
             {!detail ? (
               <div
                 role="status"
@@ -208,7 +266,11 @@ export default function ResourceDialog({
                 {detail.preview.map((chunk, i) => (
                   <section key={i} className="mb-5">
                     <h4 className="text-xs text-accent mb-2">
-                      Page {chunk.page}
+                      {chunk.page ? (
+                        "Page " + chunk.page
+                      ) : chunk.seconds != null ? (
+                        <Origin url={item.source_url} seconds={chunk.seconds} />
+                      ) : null}
                     </h4>
                     <p className="whitespace-pre-wrap leading-7 text-[15px]">
                       {chunk.content}
@@ -219,7 +281,7 @@ export default function ResourceDialog({
             ) : (
               <p className="text-muted">
                 {waiting
-                  ? "Processing your PDF…"
+                  ? "Processing resource…"
                   : "No extracted text available."}
               </p>
             )}
@@ -238,7 +300,12 @@ export default function ResourceDialog({
               <Button
                 variant="outline"
                 disabled={busy}
-                onClick={() => send(path + "/retry", "POST")}
+                form={kind === "youtube" ? "transcript-retry" : undefined}
+                onClick={
+                  kind === "youtube"
+                    ? undefined
+                    : () => send(path + "/retry", "POST")
+                }
               >
                 <RotateCw size={15} />
                 Retry
@@ -255,38 +322,57 @@ export default function ResourceDialog({
       ) : (
         <form onSubmit={save} className="enter space-y-4">
           {!item && (
-            <div className="grid grid-cols-2 gap-1 p-1 bg-canvas rounded-xl border">
-              {(["pdf", "note"] as const).map((type) => (
-                <Button
-                  type="button"
-                  key={type}
-                  variant="outline"
-                  aria-pressed={kind === type}
-                  className={
-                    kind === type
-                      ? "h-9 text-accent border-transparent bg-raised"
-                      : "h-9 text-muted border-transparent"
-                  }
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 bg-canvas rounded-xl border">
+              {(["pdf", "note", "website", "youtube"] as const).map((type) => {
+                const Icon = icons[type];
+                return (
+                  <Button
+                    type="button"
+                    key={type}
+                    variant="outline"
+                    aria-pressed={kind === type}
+                    className={
+                      kind === type
+                        ? "h-9 text-accent border-transparent bg-raised"
+                        : "h-9 text-muted border-transparent"
+                    }
+                    disabled={busy}
+                    onClick={() => {
+                      setKind(type);
+                      setError("");
+                      setFilename("");
+                    }}
+                  >
+                    <Icon size={16} />
+                    {names[type]}
+                  </Button>
+                );
+              })}
+            </div>
+          )}
+          {!item && (kind === "website" || kind === "youtube") && (
+            <div key={kind} className="space-y-3 enter">
+              <label className="block">
+                {names[kind]} URL
+                <input
+                  name="url"
+                  type="url"
+                  maxLength={2048}
+                  required
                   disabled={busy}
-                  onClick={() => {
-                    setKind(type);
-                    setError("");
-                    setFilename("");
-                  }}
-                >
-                  {type === "pdf" ? (
-                    <>
-                      <FileText size={16} />
-                      PDF
-                    </>
-                  ) : (
-                    <>
-                      <NotebookPen size={16} />
-                      Note
-                    </>
-                  )}
-                </Button>
-              ))}
+                  placeholder={
+                    kind === "website"
+                      ? "https://example.com/article"
+                      : "https://www.youtube.com/watch?v=…"
+                  }
+                />
+              </label>
+              <p className="text-xs text-muted leading-5">
+                {kind === "website"
+                  ? "Use a public article that can be read without signing in."
+                  : "Selected W3C videos include publisher captions. For other videos, add a public caption URL or paste a transcript."}
+              </p>
+              {kind === "youtube" && <TranscriptFields />}
             </div>
           )}
           {!item && kind === "pdf" && (
@@ -317,7 +403,13 @@ export default function ResourceDialog({
               required={!!item || kind === "note"}
               maxLength={200}
               defaultValue={item?.title}
-              placeholder={kind === "pdf" ? "Use PDF filename" : "Note title"}
+              placeholder={
+                kind === "pdf"
+                  ? "Use PDF filename"
+                  : kind === "note"
+                    ? "Note title"
+                    : "Use the source title"
+              }
               className="bg-field"
               disabled={busy}
             />
@@ -351,7 +443,7 @@ export default function ResourceDialog({
           <p className="text-xs text-muted leading-5 border-b pb-4">
             {config.provider === "gemini"
               ? "Extracted text is sent to Google Gemini to generate embeddings."
-              : "Text is processed locally. Your content stays on this server."}
+              : "Embeddings are generated locally. Chat and summaries use Gemini."}
           </p>
           <div className="flex justify-end gap-2">
             <Button
@@ -369,7 +461,11 @@ export default function ResourceDialog({
                   ? "Save changes"
                   : kind === "note"
                     ? "Save note"
-                    : "Upload PDF"}
+                    : kind === "pdf"
+                      ? "Upload PDF"
+                      : kind === "website"
+                        ? "Import website"
+                        : "Import video"}
             </Button>
           </div>
         </form>

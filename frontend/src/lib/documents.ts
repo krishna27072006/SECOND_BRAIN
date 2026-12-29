@@ -2,7 +2,8 @@ export type Resource = {
   id: string;
   title: string;
   tags: string[];
-  source_type: "pdf" | "note";
+  source_type: "pdf" | "note" | "website" | "youtube";
+  source_url?: string | null;
   created_at: string;
   status: "pending" | "processing" | "completed" | "failed";
   error: string | null;
@@ -10,7 +11,15 @@ export type Resource = {
 };
 export type Detail = Resource & {
   body: string | null;
-  preview: { page: number | null; content: string }[];
+  source_info?: {
+    author?: string;
+    publisher?: string;
+    published?: string;
+    captions_url?: string;
+    transcript?: string;
+  } | null;
+  summary?: { text: string; sources: import("./chat").Source[] } | null;
+  preview: { seconds?: number | null; page: number | null; content: string }[];
 };
 export type Config = { provider: "local" | "gemini"; max_pdf_mb: number };
 export const processing = (item: Resource) =>

@@ -1,15 +1,9 @@
 import { useState } from "react";
+import { icons, sourceLabel } from "../sources";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import highlight from "rehype-highlight";
-import {
-  ArrowUpRight,
-  Check,
-  Copy,
-  FileText,
-  Layers,
-  NotebookPen,
-} from "lucide-react";
+import { ArrowUpRight, Check, Copy, Layers } from "lucide-react";
 import type { Source, Turn } from "@/lib/chat";
 
 export function Response({
@@ -74,7 +68,8 @@ export function Response({
               <h2 className="eyebrow mb-2">Sources</h2>
               <div className="grid sm:grid-cols-2 gap-2">
                 {turn.sources.map((source, i) => {
-                  const Icon = source.page ? FileText : NotebookPen;
+                  const Icon =
+                    icons[source.source_type ?? (source.page ? "pdf" : "note")];
                   return (
                     <button
                       key={source.chunk_id}
@@ -87,9 +82,7 @@ export function Response({
                           {source.title}
                         </span>
                         <span className="text-xs text-muted">
-                          {source.page
-                            ? "PDF · Page " + source.page
-                            : "Personal note"}
+                          {sourceLabel(source)}
                         </span>
                       </span>
                       <span className="text-subtle text-xs">{i + 1}</span>
