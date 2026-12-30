@@ -100,3 +100,32 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Updated ai/dialogue.py, ai/answers.py, retrieval.py, routers/chat.py, test_chat.py and response.tsx. Added topic retention for all-subject requests, explicit reference lookup, richer mechanism prompts and diversified deeper retrieval under the existing context cap. Grouped adjacent reference buttons. Preserved model, token ceilings and excerpt validation.
 - Chat suite passed 24 deterministic tests with the provider check deferred. TypeScript passed. Seven live turns covered all concepts, but shortening initially re-expanded the subject. After narrowing revisions to the previous answer, a repeat reduced the ML-only answer from 55 to 25 whitespace-separated tokens and correctly returned to all three for limitations.
 - Next action is D, real multilingual and podcast evaluation, browser screenshots, complete regressions, documentation and secure publication.
+
+## D · Initial live testing
+
+- A long public podcast advanced to 96 of 227 chunks before the provider rejected a batch. The refresh screenshot and timings came from the actual production browser. Added compatible per-document prefix reuse, bounded wait for HTTP 429 and safe resume in ingestion.py. Kept partial jobs out of retrieval. Updated retry replacement and longer-file grouping.
+- Two ignored JSON exports are now available for local verification. Parsing read 3,790 English segments and 318 Hindi segments. Do not publish these exports or their text. The catalog lookup by URL alone still failed for both.
+- Next action is to check provider-backed ingestion, summaries and cross-language relevance on both exports, test resume under a simulated failure and finish the full suite.
+
+## D · Exact-video verification
+
+- Both private exports completed with Gemini embeddings and cached summaries. English produced 87 chunks in 15.165 s and Hindi produced 27 in 4.550 s. Verified cross-language answers against original cue starts, including 2,819 s in English and 381 s in Hindi. Bare arrays do not identify the caption author. One English question over Hindi timed out. URL-only coverage remains limited.
+- Updated backend/tests/test_sources.py to assert all cue starts after 90-second grouping and batch recovery. Updated frontend/tests/refinement.spec.ts to capture educational examples and exercise one explicit retry on a first-answer timeout. First Edge run passed seven of eight with that timeout. Added docs/screenshots/processing.png.
+- Next action is to finish backend checks, repeat production Edge, inspect screenshots and document results.
+
+## D · Regression and publication preparation
+
+- All 59 backend tests passed in 44.32 s with live flags, four-source generation, publisher import, summary and batch recovery. Ruff, dependency checks and Alembic check passed. Production build, ESLint and TypeScript passed. The repeated comparison workflow passed including the deeper reply, citation previews and axe checks.
+- Updated README.md, ARCHITECTURE.md and DECISIONS.md. Checked processing and both education screenshots for private content. Initial security scan returned zero findings and both JSON exports are ignored. origin/main is an ancestor of this branch.
+- Next action is to confirm the last live Edge workflow, finish TASKS.md and the screenshot index, scan staged content and publish by fast-forward.
+
+## D · Local recovery commit
+
+- Committed ingestion changes, tests and the export ignore rule as 4f2f898. Updated TASKS.md and docs/screenshots/README.md. Both full browser runs passed seven workflows. The second run passed comparison and timed out on article summary, which passed on the first run.
+- Next action is to check the isolated sources.spec.ts rerun, scan the final staged tree and push.
+
+## D · Release checks
+
+- Public source rerun completed summary but timed out on chat. Added one explicit UI retry for timeout alerts in frontend/tests/sources.spec.ts. Final public-source test passed in 34.5 s with both website and timestamp links. All eight passed across runs. Rechecked ESLint and TypeScript. Updated README.md. Intermittent provider latency remains.
+- Preliminary staged and history scan found zero issues. Verified HTTP 200 on chat, proxied and direct health, listeners on 3000, 8001 and 5434.
+- Next action is to scan the updated index, commit, push main and compare the fetched revision.

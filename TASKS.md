@@ -1,6 +1,6 @@
 # SecondBrain progress
 
-**Current milestone** — Phase 4.1 verified. Phase 5 awaits approval.
+**Current milestone** — Phase 4.2 verified with assisted imports for the two requested videos. Phase 5 awaits approval.
 
 ## Phase 2 · Knowledge library
 
@@ -96,3 +96,11 @@ Use the API and web launch commands in [README](README.md) with the existing con
 - [x] Evaluate the seven-turn comparison, misspellings and an out-of-scope question on existing material without publishing private data. Follow-up depth and citation support improved. An additional run hit a provider timeout. Monitor numbered references and style variability in future testing.
 - [x] Record implementation and verification milestones in [PROGRESS.md](PROGRESS.md).
 - [x] Pass all eight production Edge workflows including axe checks, inline previews, grouped evidence, stop, retry, regeneration and reload. Verify file-assisted retry separately in a disposable workspace.
+
+## Phase 4.2 · Multilingual ingestion and educational answers
+
+- [x] Verify publisher tracks, language preferences, JSON recovery, progress after reload and cue-level citations.
+- [x] Verify both authorized exports with real embeddings, summaries and cross-language chat. Preserve the ignore rule.
+- [x] Test compatible batch resume, contextual follow-ups, explanations and compact inline controls.
+- [x] Run live backend and browser checks, inspect screenshots and document timing and provider failures.
+- [ ] URL-only captions for the two requested videos remain unavailable. Revisit if a supported source becomes available.

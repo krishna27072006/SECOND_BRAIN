@@ -59,6 +59,14 @@ test("Comparison, inline evidence, grouped passages, stop and regenerate", async
   await expect(message).toHaveValue("How are AI, ML and DL different?");
   await expect(page.locator(".answer")).toHaveCount(0);
   await button("Retry").click();
+  const timeout = page.getByRole("alert").filter({ hasText: /timed out/i });
+  await expect(button("Regenerate response").or(timeout)).toBeVisible({
+    timeout: 65000,
+  });
+  if (await timeout.isVisible()) {
+    await expect(message).toHaveValue("How are AI, ML and DL different?");
+    await button("Retry").click();
+  }
   await expect(button("Regenerate response")).toBeVisible({ timeout: 65000 });
   await expect(page.locator(".answer table")).toContainText(/learning/i);
   await expect(
@@ -68,9 +76,16 @@ test("Comparison, inline evidence, grouped passages, stop and regenerate", async
   ).toHaveCount(1);
   await audit(page);
   const shot = async (name: string) => {
-    if (process.env.REFINEMENT_SHOTS)
+    if (
+      process.env.REFINEMENT_SHOTS &&
+      (!process.env.PHASE42 || ["comparison", "deeper"].includes(name))
+    )
       await page.screenshot({
-        path: "../docs/screenshots/" + name + ".png",
+        path:
+          "../docs/screenshots/" +
+          (process.env.PHASE42 ? "education-" : "") +
+          name +
+          ".png",
         animations: "disabled",
       });
   };
@@ -97,7 +112,6 @@ test("Comparison, inline evidence, grouped passages, stop and regenerate", async
   await page.reload();
   await expect(page.locator(".answer")).toHaveCount(1);
   await ask("give me a dipper explanantion");
-  const timeout = page.getByRole("alert").filter({ hasText: /timed out/i });
   await expect(button("Copy response").nth(1).or(timeout)).toBeVisible({
     timeout: 65000,
   });

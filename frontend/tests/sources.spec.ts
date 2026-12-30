@@ -60,6 +60,15 @@ test("Public article, publisher transcript, summaries, related resources and cit
   await expect(related).toBeVisible();
   await capture("article-preview");
   await button("Generate summary").click();
+  await expect(
+    dialog.getByText("AI-generated summary").or(button("Retry summary")),
+  ).toBeVisible({ timeout: 52000 });
+  if (await button("Retry summary").isVisible()) {
+    await expect(
+      page.getByRole("alert").filter({ hasText: /timed out/i }),
+    ).toBeVisible();
+    await button("Retry summary").click();
+  }
   await expect(dialog.getByText("AI-generated summary")).toBeVisible({
     timeout: 52000,
   });
@@ -95,6 +104,15 @@ test("Public article, publisher transcript, summaries, related resources and cit
       "Use both the article and the video transcript. Explain how web accessibility helps people with disabilities and give examples from each source.",
     );
   await button("Send message").click();
+  await expect(button("Copy response").or(button("Retry"))).toBeVisible({
+    timeout: 52000,
+  });
+  if (await button("Retry").isVisible()) {
+    await expect(
+      page.getByRole("alert").filter({ hasText: /timed out/i }),
+    ).toBeVisible();
+    await button("Retry").click();
+  }
   await expect(button("Copy response")).toBeVisible({ timeout: 90000 });
   await page
     .getByRole("button", { name: /Accessible design in practice YouTube/ })

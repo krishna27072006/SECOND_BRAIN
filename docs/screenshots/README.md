@@ -45,3 +45,8 @@ The production Edge workflow uses a disposable account and a synthetic note abou
 [Three-way comparison](comparison.png) · [Expanded evidence](passages.png) · [Inline source preview](inline-source.png) · [Deeper explanation](deeper.png) · [Phone](comparison-mobile.png)
 
 ![Three distinct explanations after a misspelled follow-up](deeper.png)
+
+## Phase 4.2
+
+- [Import after refresh](processing.png) shows a public podcast during embedding. The job later stopped after 96 chunks.
+- [Comparison](education-comparison.png) and [educational follow-up](education-deeper.png) show Gemini answers over a test note in a disposable workspace. Both use compact citations with a single expandable source.
