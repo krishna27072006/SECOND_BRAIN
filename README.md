@@ -2,16 +2,16 @@
 
 SecondBrain is a personal knowledge library for asking questions across PDFs, notes, websites and YouTube transcripts. Its goal is to make generated answers easy to check. Open a source card to read the supporting quote, see the surrounding passage and open the cited page, article or video segment.
 
-**Phase 4** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
+**Phase 4.1** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
 
-![A Gemini answer grounded in a team note and the second page of a PDF](docs/screenshots/chat.png)
+![Three-way comparison and grouped references](docs/screenshots/comparison.png)
 
 ## What works
 
 - **Private workspace** with registration, sign-in, expiring HttpOnly sessions, profile and server-side authorization.
 - **Knowledge library** with PDF uploads, editable notes, public articles, video transcripts, tags, filters, title search, duplicate detection, previews and ingestion retries.
 - **Resource previews** with cached Gemini summaries, key concepts, takeaways and related sources from the same workspace.
-- **AI Chat** with library-wide or document-specific questions, streamed Markdown, tables, highlighted code, copy, follow-ups, citation previews and an insufficient-evidence response.
+- **AI Chat** with library-wide or document-specific questions, streamed Markdown, adaptive comparisons and notes, highlighted code, KaTeX math, copy, stop, regeneration of the latest response, follow-ups, inline citations and grouped passage previews and an insufficient-evidence response.
 - **Conversation history** with automatic saving, renaming and deletion. Desktop and mobile layouts share charcoal and emerald controls, keyboard navigation and reduced-motion support.
 
 | Library | Source preview |
@@ -44,9 +44,9 @@ flowchart LR
 
 1. The API extracts pages, article text, notes or timed transcript passages, creates overlapping chunks and batches embeddings. PostgreSQL stores each vector with its model, document, page and searchable text.
 2. A factual question is embedded once. Authorization, selected resources, processing state and vector compatibility constrain retrieval. PostgreSQL ranks up to 16 candidates by cosine distance and up to 16 by English keyword relevance.
-3. Reciprocal Rank Fusion adds `1 / (60 + rank)` per list. The top five usually supply context. Explicit multi-source queries reserve a semantic candidate per document. The prompt includes a bounded recent history from the same source selection.
+3. Reciprocal Rank Fusion adds `1 / (60 + rank)` per list. Chat targets four, five or eight passages for brief, standard or expanded answers. Explicit multi-source queries reserve a semantic candidate per document. The prompt includes a bounded recent history from the same source selection.
 4. Broad requests about selected resources use document order and skip query embedding. Short selections fit in a shared 24,000-character budget. Longer ones use samples across the documents. Follow-ups use recent context from the same selection.
-5. Gemini selects excerpt IDs before the answer. The server validates each ID, retrieves the exact quotation and available source location, streams answer text and saves the completed exchange.
+5. Gemini selects supporting IDs before each answer block. The server validates every ID against original excerpts, assigns clickable references and saves the complete exchange. Expand the disclosure on a source card to inspect its passages.
 
 **Try a summary** by selecting a PDF in [AI Chat](http://localhost:3000/chat). Ask "Give me the key points" followed by "Explain the previous answer in more detail." Open a card to check the evidence. If a service fails, Retry keeps the draft and selection and reuses a request ID to recover any already committed answer.
 
@@ -116,7 +116,11 @@ In the [library](http://localhost:3000/library), create a note saying “Maya So
 
 In **Add resource**, choose **Website** and import [Introduction to Web Accessibility](https://www.w3.org/WAI/fundamentals/accessibility-intro/). Then choose **YouTube** and import [W3C WAI's introductory video](https://www.youtube.com/watch?v=20SHvU2PKsM). Wait for both to complete. Open the article, generate a summary, reopen it to see the saved result and follow the related video. Select both in chat and ask how accessibility helps people with disabilities. Open the source cards to check the article and jump to a caption group.
 
-**YouTube coverage is limited.** A video link alone can discover publisher captions for 11 mapped W3C WAI videos. For other videos, provide a public VTT or SRT URL or paste a transcript you have permission to use. A failed import accepts this input on retry. Pasted lines such as `0:29 Keyboard navigation` preserve timing. Untimed text links to the video without a time. No extra key or transcription service is required.
+**YouTube coverage.** Standard, short and Shorts links identify a video. oEmbed metadata is saved even if captions fail. Automatic discovery checks publisher listings for W3C WAI and the [3Blue1Brown caption archive](https://github.com/3b1b/captions). It verifies the video ID. The archive is no longer maintained. Public playback alone does not mean the app has transcript access.
+
+For other creators open **Add captions or transcript**. Provide a public VTT/SRT URL, a compatible publisher page with a matching video and caption track, a local UTF-8 VTT/SRT/TXT file, or authorized pasted text. You can use human or machine-generated captions in these formats. Lines such as `0:29 Keyboard navigation` retain the start time of each group. Untimed text links to the video without a timestamp. If an import fails, supply captions and choose **Retry** in the same resource. Until readable content is available the resource stays out of search and chat. No extra API key, media download or speech service is used.
+
+**Try conversational follow-ups.** Ask a comparison question, then ask for a deeper explanation, a table or a shorter version. Use the numbered references to inspect the exact excerpts. Regenerate replaces the latest reply using its original selection. Stop cancels the browser stream. A response that finished saving just before disconnection can still appear on reload.
 
 [Import form](docs/screenshots/import-video.png) / [Summary](docs/screenshots/summary.png) / [Timestamp citation](docs/screenshots/video-citation.png) / [Mobile preview](docs/screenshots/sources-mobile.png) / [W3C source credits](docs/screenshots/README.md#phase-4-public-sources)
 
@@ -126,7 +130,11 @@ With Docker Desktop running and Compose v2 installed, configure .env as above an
 
 ## Testing and evaluation
 
-The Phase 4 verification passed **51 backend tests** with all live checks enabled and **seven Edge tests** against the production build. Ruff lint and formatting, dependency checks, Alembic schema comparison, TypeScript, ESLint and Next.js build passed. Edge runs axe-core checks including chat at 1440, 820 and 390 CSS pixels. Automated checks have limited coverage. A live Gemini read timeout produced a retryable 504 during one run. The complete rerun passed.
+Phase 4.1 passed **54 backend tests** and **eight production Edge workflows** with axe checks, including a live video summary and an answer with verified references to all four source types. All 11 prior WAI examples resolved from publisher pages. Three 3Blue1Brown lessons returned 41, 37 and 24 timed groups. Three other public educational videos returned metadata only. These are sampled results. The test did not establish access to YouTube-native automatic captions. A disposable-account test verified a local VTT and retry at 0:29.
+
+A seven-turn local comparison exercise checked expansion, simple language, tabular formatting, examples, brevity and a numbered follow-up. Additional cases covered misspellings and refusal of a question outside the evidence. An earlier prompt-only approach omitted references and tables. The block schema produced clickable evidence and a three-row comparison. A later run hit a Gemini timeout on one turn. Referring to a numbered point can still be ambiguous after shortening or reordering content. These qualitative checks are separate from the factual benchmark below.
+
+The earlier Phase 4 verification passed **51 backend tests** with all live checks enabled and **seven Edge tests** against the production build. Ruff lint and formatting, dependency checks, Alembic schema comparison, TypeScript, ESLint and Next.js build passed. Edge runs axe-core checks including chat at 1440, 820 and 390 CSS pixels. Automated checks have limited coverage. A live Gemini read timeout produced a retryable 504 during one run. The complete rerun passed.
 
 The public WAI article produced three chunks and the video nine. Hybrid search with four selected resources returned all four types. The article's related list ranked the video, PDF and note in that order and excluded an unrelated recipe. The browser verified cached summary display, the website link and a timed YouTube citation. These examples check integration only.
 
@@ -145,7 +153,7 @@ $env:LIVE_SOURCES = "1"
 .venv/Scripts/python -m evaluation.run
 ```
 
-From frontend with both services running, run `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd test`. Install Chromium with `npx.cmd playwright install chromium` first or use `$env:BROWSER_CHANNEL="msedge"` for installed Edge. Browser tests create disposable accounts and use Gemini. Set `$env:LIVE_SOURCES="1"` before npm.cmd test to include the public-source workflow. CHAT_SHOTS=1 and SOURCE_SHOTS=1 refresh the respective captures.
+From frontend with both services running, run `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd test`. Install Chromium with `npx.cmd playwright install chromium` first or use `$env:BROWSER_CHANNEL="msedge"` for installed Edge. Browser tests create disposable accounts and use Gemini. Set `$env:LIVE_SOURCES="1"` before npm.cmd test to include the public-source workflow. CHAT_SHOTS=1, REFINEMENT_SHOTS=1 and SOURCE_SHOTS=1 refresh the respective captures.
 
 The original Phase 3 factual retrieval benchmark below does not measure summary completeness.
 
@@ -167,4 +175,4 @@ Both methods returned the same expected-source ranks. Hybrid retrieval took 4.11
 
 ## Roadmap
 
-Phases 1 through 4 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries and related resources. Graph exploration, long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).
+Phases 1 through 4.1 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries and related resources. Graph exploration, long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).

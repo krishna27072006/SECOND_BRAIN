@@ -37,3 +37,11 @@ These Edge captures use a synthetic team note and a two-page PDF. Desktop chat i
 The public examples show excerpts from [Introduction to Web Accessibility](https://www.w3.org/WAI/fundamentals/accessibility-intro/) and [Video Introduction to Web Accessibility and W3C Standards](https://www.w3.org/WAI/videos/standards-and-benefits/) by the W3C Web Accessibility Initiative (WAI), © W3C. See [WAI usage and attribution](https://www.w3.org/WAI/about/using-wai-material/). The test account assigned local resource titles. The application generated the summary and chat answer.
 
 ![Video citation in chat](video-citation.png)
+
+## Phase 4.1 comparisons and evidence
+
+The production Edge workflow uses a disposable account and a synthetic note about AI, machine learning and deep learning. The generated answers use real Gemini responses.
+
+[Three-way comparison](comparison.png) · [Expanded evidence](passages.png) · [Inline source preview](inline-source.png) · [Deeper explanation](deeper.png) · [Phone](comparison-mobile.png)
+
+![Three distinct explanations after a misspelled follow-up](deeper.png)

@@ -1,6 +1,6 @@
 # SecondBrain progress
 
-**Current milestone** — Phase 4 verified. Phase 5 awaits approval.
+**Current milestone** — Phase 4.1 verified. Phase 5 awaits approval.
 
 ## Phase 2 · Knowledge library
 
@@ -86,3 +86,13 @@ Use the API and web launch commands in [README](README.md) with the existing con
 - [x] Verify public article and publisher captions with Gemini, mixed retrieval, URL and timestamp citations, cache invalidation, isolation, retries and duplicate handling.
 - [x] Pass 51 backend and seven Edge tests, axe checks, lint, type checks, schema checks and production build. Capture desktop and phone previews.
 - [x] Document the 11-video automatic caption mapping and the supplied caption or transcript workflow for other videos.
+
+## Phase 4.1 · Video imports and conversational answers
+
+- [x] Reproduce metadata loss, save metadata before caption extraction and verify the existing failed resource can be retried in place. The requested video has no matching publisher source. It still needs an authorized transcript.
+- [x] Replace video ID mappings with publisher catalog lookup. Preserve all eleven WAI examples and verify three additional 3Blue1Brown lessons. Add local file input alongside pasted text and linked captions.
+- [x] Verify scoped context, adaptive retrieval and output bounds, structured evidence blocks and grouped citation controls. Preserve summary caches and original vector profiles.
+- [x] Run 54 backend tests with live Gemini, a four-source answer and video summary. Check dependency compatibility, migration state, Ruff, production build, lint and types.
+- [x] Evaluate the seven-turn comparison, misspellings and an out-of-scope question on existing material without publishing private data. Follow-up depth and citation support improved. An additional run hit a provider timeout. Monitor numbered references and style variability in future testing.
+- [x] Record implementation and verification milestones in [PROGRESS.md](PROGRESS.md).
+- [x] Pass all eight production Edge workflows including axe checks, inline previews, grouped evidence, stop, retry, regeneration and reload. Verify file-assisted retry separately in a disposable workspace.

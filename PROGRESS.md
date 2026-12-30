@@ -1,0 +1,70 @@
+# Phase 4.1 progress
+
+Read the latest entry first when resuming. Phase 5 is out of scope.
+
+## 1. Investigation and resumption
+
+- Completed the five project documents and inspected the clean main baseline eecc25d. Confirmed the failed row, accepted background job, zero chunks and lost metadata. oEmbed returned a real title. The old caption path depended on a fixed list. The unofficial library uses undocumented endpoints. Do not bypass access controls.
+- Inspected the prompt, fixed token cap, short history, retrieval heuristics, Markdown and repeated cards. No application edits survived the interruption. Only this file changed so far.
+- Tests so far were read-only database and public metadata probes. The math dependency install did not execute.
+- Next action is to install Markdown math support and separate video metadata persistence from caption discovery.
+
+## 2. Metadata persistence
+
+- Installed remark-math, rehype-katex and KaTeX in frontend/package*.json. Updated backend/app/ingestion.py and services/video.py and public_web.py to commit metadata before extraction and preserve fallback input. Removed the per-video map.
+- Live metadata probes succeeded for WAI, 3Blue1Brown and freeCodeCamp. Two raw catalog reads timed out. Publisher lookup and tests are pending.
+- Next action is to finish discover() using publisher listings and verified IDs, add the caption file picker and exercise retries.
+
+## 3. Publisher discovery and manual fallback
+
+- Changed backend/app/services/video.py and frontend/src/components/{sources,resource-dialog}.tsx plus lib/documents.ts. Added dynamic WAI listings and 3Blue1Brown lesson manifests, exact ID checks, thumbnail preview and local caption file input.
+- Eight live metadata and thumbnail lookups passed. Keyboard and three math videos yielded timed segments. The requested video and two freeCodeCamp videos had no supported publisher match. WAI introduction failed its identity check.
+- Next action is to inspect the WAI candidate URL, fix its ranking, then add scoped context planning and validated inline references.
+
+## 4. Answer generation and conversation handling
+
+- Fixed WAI candidate filtering and retried the exact existing video. The title and thumbnail persisted. No matching public caption source was found. WAI introduction produced nine segments. Added the failed-title assertion to backend/tests/test_sources.py.
+- Updated backend/app/ai/{answers,provider,dialogue}.py, retrieval.py, routers/{chat,insights}.py and schemas.py. Added scoped topic hints, adaptive depth, evidence ID conversion, regeneration with a last-message guard and a pre-save disconnect check. No database migration.
+- Deterministic regression tests running. Next action is to inspect results, run an in-memory seven-turn test against existing sources and wire the UI.
+
+## 5. First live conversation and citation UI
+
+- Changed frontend/src/components/chat/response.tsx and lib/chat.ts for math rendering, numbered controls and per-resource expandable evidence.
+- Backend deterministic suite passed 47 tests with four live tests excluded. Corrected the style vocabulary after Ruff flagged a set literal. The initial live conversation on the three existing resources kept all terms on deeper requests but failed one marker check and omitted a requested table. Rejected the unrelated sports question correctly. No private answers saved.
+- Next action is to enforce evidence-first answer blocks and table rows in the provider schema, rerun all seven turns and wire regeneration.
+
+## 6. Structured responses and replacement safety
+
+- Switched chat to verified blocks in ai/answers.py, refined dialogue.py and wired regeneration in chat.tsx. Added chat and source regression tests, math styling and fixed a duplicated thumbnail insertion caught by Prettier.
+- The second private run returned evidence for all ten in-scope questions and refused the outside question. The deeper and shorter answers covered all three terms. Counts included 135 words for the expansion and 35 for the short form. The table follow-up combined topics in one row, so added per-layout schema guidance. The second-point response narrowed toward ML. No private content is in this log.
+- Next action is to review build and backend results, then verify browser controls and rerun the structured comparisons.
+
+## 7. Backend and production preview
+
+- All 54 backend tests passed in 35.20 seconds including public caption discovery, PostgreSQL, live Gemini and model compatibility. Dependency and Alembic checks passed. Production build and typecheck completed and the local API restarted with the new code.
+- Updated frontend/tests/chat.spec.ts for KaTeX and added tests/refinement.spec.ts for the screenshot conversation, citations, grouping, cancellation and regeneration. Corrected a Ruff test literal and vocabulary formatting.
+- Next action is to inspect the eight-test browser run, lint and typecheck results and verify four-source generation and a video summary.
+
+## 8. Live mixed sources and interaction testing
+
+- Extended backend/tests/test_sources.py with a live video summary and a combined answer citing all four types. Full run passed 54 tests, Ruff format/lint, dependency and schema checks. Frontend ESLint and TypeScript passed.
+- Browser comparison showed one source with three passages. The inline click stalled. Updated response.tsx to give citation buttons explicit dimensions, improved copy text and sources.tsx fallback instructions. Limited interaction waits in the new test.
+- Next action is to rebuild, retest opening the inline references and verify all prior WAI videos.
+
+## 9. Caption coverage and documentation
+
+- Verified the remaining nine WAI videos. All 11 original WAI examples now resolve dynamically. Three additional math videos yielded timed captions. No verified YouTube-native auto-caption download was available. Preserve this limitation.
+- Updated README.md, ARCHITECTURE.md and DECISIONS.md. Final frontend lint, TypeScript and build passed. A repeat private sequence produced three-row comparisons, three deeper sections and numbered examples. Gemini timed out on simple words once, which succeeded in the earlier complete run. Do not claim consistent provider availability.
+- Next action is to inspect the rebuilt browser suite and screenshots, finalize TASKS.md and run publication security checks.
+
+## 10. Browser regression follow-up
+
+- The rebuilt preview fixed the zero-height citation button. The comparison, inline preview, expanded source and phone captures succeeded. Seven of eight workflows passed. Provider logs confirmed a read timeout after regeneration and reload, on the new typo question.
+- Updated frontend/tests/refinement.spec.ts to verify the retained draft and use the visible Retry action once on genuine timeouts. All substantive assertions remain. No application-side automatic repeats.
+- Next action is to check the release41 Edge run, inspect final screenshots and run the staged security scan.
+
+## 11. Release verification
+
+- All eight production Edge workflows passed in 1.4 minutes, including axe checks, the misspelled deeper follow-up, inline references, expansion, regeneration, cancellation, retry and persistence. ESLint and TypeScript passed after the test updates. Verified file-based retry separately with a disposable account, synthetic VTT, live embedding and a 0:29 link.
+- Updated README.md, TASKS.md and docs/screenshots with five new captures of synthetic data. A real automatic YouTube caption track could not be independently verified. The requested resource retains its original URL, recovered metadata and a missing-caption status.
+- Next action is to verify staged files, credential scan and origin, then publish the phase only if all checks pass.
