@@ -136,7 +136,11 @@ def add_link(
         tags=list(dict.fromkeys(data.tags)),
         body=data.transcript,
         content_hash=sha256(("url:" + url).encode()).hexdigest(),
-        source_info={"auto_title": not data.title, "captions_url": captions_link(data)},
+        source_info={
+            "preferred_language": data.preferred_language,
+            "auto_title": not data.title,
+            "captions_url": captions_link(data),
+        },
     )
     db.add(doc)
     save(db)
@@ -223,7 +227,15 @@ def retry(
         if doc.source_type != "youtube":
             raise HTTPException(422, "Transcripts require a video.")
         doc.body = data.transcript
-        doc.source_info = {**doc.source_info, "captions_url": captions_link(data)}
+        doc.source_info = {
+            "auto_title": doc.source_info.get("auto_title", False),
+            "captions_url": captions_link(data),
+        }
+    if doc.source_type == "youtube" and data and data.preferred_language:
+        doc.source_info = {
+            **doc.source_info,
+            "preferred_language": data.preferred_language,
+        }
     doc.status = "pending"
     doc.error = None
     save(db)

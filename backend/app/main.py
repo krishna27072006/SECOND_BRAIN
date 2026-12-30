@@ -48,6 +48,8 @@ async def protect(request: Request, call_next):
         limit = (
             (settings.max_pdf_mb * 1024**2 + 65536)
             if request.url.path.endswith("/upload")
+            else 4 * 1024**2
+            if request.url.path.endswith(("/documents/url", "/retry"))
             else 1024**2
         )
         if not length.isdigit() or len(length) > 10 or int(length) > limit:

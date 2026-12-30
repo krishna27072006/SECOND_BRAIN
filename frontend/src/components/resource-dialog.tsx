@@ -207,7 +207,10 @@ export default function ResourceDialog({
               className="mt-3 rounded-lg aspect-video object-cover"
             />
           )}
-          <Origin url={item.source_url} />
+          <Origin
+            url={item.source_url}
+            label={kind === "youtube" ? "Open YouTube video" : undefined}
+          />
           {detail?.source_info && (
             <div className="text-xs text-muted wrap-anywhere">
               {[
@@ -215,6 +218,14 @@ export default function ResourceDialog({
                 detail.source_info.author,
                 detail.source_info.published,
                 detail.source_info.transcript,
+                detail.source_info.language &&
+                  "Language " +
+                    detail.source_info.language +
+                    (detail.source_info.mixed_script ? " (mixed script)" : ""),
+                detail.source_info.caption_type &&
+                  detail.source_info.caption_type + " caption type",
+                detail.source_info.segment_count &&
+                  detail.source_info.segment_count + " segments",
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -246,7 +257,10 @@ export default function ResourceDialog({
                 );
               }}
             >
-              <TranscriptFields />
+              <TranscriptFields
+                retry
+                preferred={detail?.source_info?.preferred_language}
+              />
             </form>
           )}
           {detail?.status === "completed" && (

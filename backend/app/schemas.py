@@ -73,13 +73,23 @@ class Link(BaseModel):
     source_type: Literal["website", "youtube"] = "website"
     title: Title | None = None
     tags: list[Tag] = Field(default_factory=list, max_length=12)
-    transcript: Body | None = None
+    transcript: str | None = Field(
+        None, min_length=1, max_length=1000000, pattern=r"^[^\x00]+$"
+    )
+    preferred_language: str | None = Field(
+        None, pattern=r"^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$"
+    )
     captions_url: str | None = Field(None, max_length=2048)
 
 
 class RetryInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    transcript: Body | None = None
+    transcript: str | None = Field(
+        None, min_length=1, max_length=1000000, pattern=r"^[^\x00]+$"
+    )
+    preferred_language: str | None = Field(
+        None, pattern=r"^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$"
+    )
     captions_url: str | None = Field(None, max_length=2048)
 
 

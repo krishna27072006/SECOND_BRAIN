@@ -74,3 +74,17 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Pushed backend b5bd545, UI 0ac7598 and documentation f9601a4 to origin/main. Fetched the same revision and verified the expected code, tests and screenshots. The staged and committed history scans found zero matches. Both API health checks returned ok and ports 3000, 8001 and 5434 were listening.
 - The completed release passed 54 backend tests and eight Edge workflows. No additional changes to the implementation are pending. Existing limitations include publisher coverage, provider latency and occasional ambiguity in ordinal follow-ups.
 - Next action is manual review. For a video without publisher captions, supply an authorized transcript and retry. Wait for explicit approval before Phase 5.
+
+# Phase 4.2
+
+## A · Investigation
+
+- Clean baseline 34e0e18. Reviewed the project requirements, prior checkpoints and current code. Both supplied IDs resolve through oEmbed. No matching transcript appeared in the original catalogs. The other Demis Hassabis interview has a different video ID. The 3Blue1Brown archive offers Hindi auto_generated.srt.
+- Reuse the existing access decision for youtube-transcript-api. Accept authorized exported segments without automating YouTube's undocumented interface.
+- Next action is to add language ranking, exact episode matching, timed cue parsing and tests. No Phase 5 work.
+
+## A · Verified language selection
+
+- Added backend/app/services/captions.py, changed video.py, ingestion, schemas, request limits, document routes and requirements. Updated frontend sources, resource dialog and types. Supports preferred language then English, Hindi and remaining tracks, local detection for untagged material, multilingual exported JSON and raw caption retention. Added ID-checked podcast listings.
+- Source tests passed 19 with one opt-in test deferred. TypeScript passed. Fixed Ruff findings. Real Hindi auto-generated captions yielded 284 cues and English 286, each grouped into 47 passages. Fetch and parse measured 1.67 and 1.30 seconds respectively. Invalid negative duration in each was treated as unknown. An alternate podcast produced 371 timed entries. Neither requested video has a supported automatic match.
+- Next action is checkpoint B, persisting stage timing and measured embedding progress, verifying cache retries and long input processing.

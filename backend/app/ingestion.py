@@ -113,6 +113,7 @@ def process(document_id: UUID):
                 meta, segments = transcript(
                     doc.source_url, doc.body, info.get("captions_url"), info
                 )
+            raw = meta.pop("_raw", None)
             pieces = extract(doc, segments)
             digest = sha256(
                 " ".join(" ".join(t.split()) for _, t in segments).encode()
@@ -121,6 +122,9 @@ def process(document_id: UUID):
                 current = db.get(Document, document_id, with_for_update=True)
                 if not current or current.status != "processing":
                     return
+                if raw:
+                    current.body = raw
+                    meta["cached"] = True
                 current.content_hash = digest
                 if title and info.get("auto_title"):
                     current.title = " ".join(title.split())[:200] or current.title

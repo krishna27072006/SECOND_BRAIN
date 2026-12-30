@@ -355,3 +355,50 @@ def test_caption_provenance_and_formats(monkeypatch):
         ]
         with pytest.raises(web.ImportProblem):
             video.captions("https://example.org/page", "abcdefghijk")
+
+
+def test_multilingual_export_and_grouping():
+    from app.services.captions import grouped, parse
+
+    rows = [
+        {"start": i * 2.2, "duration": 2.1, "text": "test content"} for i in range(3790)
+    ]
+    tracks = [
+        {"language_code": lang, "is_generated": lang == "hi", "segments": rows[:2]}
+        for lang in ("fr", "hi", "en")
+    ]
+    for preferred, expected in [(None, "en"), ("hi", "hi"), ("fr", "fr"), ("de", "en")]:
+        info = {"preferred_language": preferred}
+        cues = parse(json.dumps({"tracks": tracks}), info)
+        assert (
+            info["language"] == expected
+            and cues[1].duration == 2.1
+            and cues[1].start == 2.2
+        )
+        assert info["caption_type"] == ("automatic" if expected == "hi" else "manual")
+    info = {}
+    parse(json.dumps({"tracks": tracks[:2]}), info)
+    assert info["language"] == "hi"
+    assert 100 < len(grouped(parse(json.dumps(rows), {}))) < 250
+    for payload in ["[]", '{"tracks":[]}', json.dumps([{"text": "bad", "start": -1}])]:
+        with pytest.raises(web.ImportProblem):
+            parse(payload, {})
+    cue = parse("WEBVTT\n\n00:00:01.125 --> 00:00:04.750\nHello", {})[0]
+    assert cue.start == 1.125 and cue.duration == 3.625
+
+
+def test_publisher_language(monkeypatch):
+    def fetch(url, *args, **kwargs):
+        if url.endswith("/page"):
+            return (
+                b'<video data-youtube-id="20SHvU2PKsM"><track src="fr.vtt" srclang="fr" kind="subtitles"><track src="hi.vtt" kind="captions" srclang="hi" label="auto-generated"></video>',
+                url,
+                "text/html",
+            )
+        assert url.endswith("/hi.vtt")
+        return b"00:00:12.000 --> 00:00:15.000\nTest", url, "text/vtt"
+
+    monkeypatch.setattr(video, "fetch", fetch)
+    meta, cues = video.transcript(WATCH, None, "https://example.org/page", {})
+    assert meta["language"] == "hi" and meta["caption_type"] == "automatic"
+    assert cues == [(12, "Test")]

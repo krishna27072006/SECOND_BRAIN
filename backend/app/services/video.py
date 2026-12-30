@@ -1,14 +1,16 @@
 """YouTube metadata and publisher-provided captions. Never fetch video or audio."""
 
 import base64
-import html
 import json
 import re
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
+from .captions import grouped, parse, priority, timeline
 from .public_web import HTML, ImportProblem, clean_url, fetch
+
+__all__ = ["canonical", "captions", "discover", "metadata", "timeline", "transcript"]
 
 HOSTS = {
     "youtube.com",
@@ -42,9 +44,27 @@ def canonical(url):
     return "https://www.youtube.com/watch?v=" + key
 
 
-def captions(url, key):
+def captions(url, key, info=None):
+    if info is None:
+        info = {}
+    if url.startswith("https://lexfridman.com/") and "-transcript" in url:
+        page = BeautifulSoup(
+            fetch(url, HTML, fixed_host="lexfridman.com")[0], "html.parser"
+        )
+        lines = []
+        for segment in page.select(".ts-segment"):
+            tag = segment.select_one(".ts-timestamp a[href]")
+            if not tag or canonical(tag["href"]) != canonical(
+                "https://youtu.be/" + key
+            ):
+                raise ImportProblem("The podcast transcript does not match this video.")
+            stamp = tag.get_text(strip=True).strip("()")
+            segment.select_one(".ts-timestamp").decompose()
+            lines.append(stamp + " " + segment.get_text(" ", strip=True))
+        info.update(language="en", available_languages=["en"])
+        return "\n".join(lines)
     if url.startswith(GITHUB) and re.fullmatch(
-        r"\d{4}/[a-z0-9-]+/english/captions.srt", url[len(GITHUB) :]
+        r"\d{4}/[a-z0-9-]+/[a-z-]+/(?:captions|auto_generated)\.srt", url[len(GITHUB) :]
     ):
         raw = repository_file(url)
         mime = "text/plain"
@@ -67,67 +87,39 @@ def captions(url, key):
                     continue
         if not video:
             raise ImportProblem("Use a direct VTT or SRT captions link for this video.")
-        track = video.select_one('track[srclang="en"][src]') or video.select_one(
-            'track[kind="captions"][src]'
+        tracks = video.select(
+            'track[src]:is([kind="captions"],[kind="subtitles"],:not([kind]))'
         )
-        if not track:
+        if not tracks:
             raise ImportProblem("This publisher has no available caption track.")
+
+        def generated(track):
+            return bool(
+                re.search(
+                    r"auto[-_ ]?generated|\basr\b",
+                    track.get("label", "") + " " + track["src"],
+                    re.IGNORECASE,
+                )
+            )
+
+        track = min(
+            tracks,
+            key=lambda t: (
+                priority(t.get("srclang"), info.get("preferred_language")),
+                generated(t),
+            ),
+        )
+        info["available_languages"] = list(
+            dict.fromkeys(t.get("srclang", "und")[:24] for t in tracks)
+        )[:100]
+        info["language"] = track.get("srclang", "")[:24]
+        if generated(track):
+            info["caption_type"] = "automatic"
         raw, _, _ = fetch(urljoin(final, track["src"]), CAPTIONS)
     text = raw.decode("utf-8-sig")
     if "-->" not in text:
         raise ImportProblem("Use a timed VTT or SRT caption file.")
     return text
-
-
-STAMP = re.compile(
-    r"^\[?(?:(\d{1,3}):)?(\d{1,2}):([0-5]\d)(?:[.,]\d+)?\]?(?:\s+|$)(.*)$"
-)
-
-
-def timeline(text):
-    """Parse VTT, SRT, timestamp lines or untimed pasted text."""
-    text = text.replace("\r", "").strip()
-    timed = "-->" in text
-    cues = []
-    if timed:
-        for block in re.split(r"\n[ \t]*\n", text):
-            lines = block.strip().splitlines()
-            for i, line in enumerate(lines):
-                if "-->" not in line:
-                    continue
-                match = STAMP.match(line.strip())
-                if match:
-                    content = html.unescape(
-                        re.sub(r"<[^>]*>", "", " ".join(lines[i + 1 :]))
-                    ).strip()
-                    if content:
-                        cues.append((match, content))
-                break
-    else:
-        for line in text.splitlines():
-            match = STAMP.match(line.strip())
-            if match:
-                cues.append((match, match[4]))
-            elif cues:
-                cues[-1] = (cues[-1][0], cues[-1][1] + " " + line)
-        if not cues and text:
-            return [(None, text)]
-    groups = []
-    for match, content in cues:
-        seconds = int(match[1] or 0) * 3600 + int(match[2]) * 60 + int(match[3])
-        if not content.strip():
-            continue
-        if groups and seconds < groups[-1][0]:
-            raise ImportProblem("Transcript timestamps must be in order.")
-        if not groups or seconds - groups[-1][0] >= 25 or len(groups[-1][1]) > 900:
-            groups.append((seconds, content.strip()))
-        else:
-            groups[-1] = (groups[-1][0], groups[-1][1] + " " + content.strip())
-    if not groups:
-        raise ImportProblem(
-            "No readable captions. Paste a transcript with optional timestamps."
-        )
-    return groups
 
 
 def metadata(url):
@@ -154,23 +146,47 @@ def metadata(url):
     return title, info
 
 
-def transcript(url, manual, provided, info):
+def transcript(url, manual, provided, info, stage=lambda name: None):
     key = url.split("v=")[1]
-    if manual:
-        return {"transcript": "Pasted transcript"}, timeline(manual)
-    link = provided or discover(key, info)
-    if not link:
-        raise ImportProblem(
-            "No matching publisher captions found. Paste an authorized transcript or supply a caption file or link, then retry."
+    meta = {"preferred_language": info.get("preferred_language")}
+    cached = bool(info.get("cached") and manual)
+    if cached:
+        meta.update(
+            {
+                k: v
+                for k, v in info.items()
+                if k
+                in {
+                    "transcript",
+                    "language",
+                    "caption_type",
+                    "available_languages",
+                    "captions_url",
+                    "language_inferred",
+                }
+            }
         )
-    try:
-        text = captions(link, key)
-    except UnicodeError:
-        raise ImportProblem("Use UTF-8 captions or paste the transcript.") from None
-    return {
-        "captions_url": link,
-        "transcript": "Linked captions" if provided else "Publisher captions",
-    }, timeline(text)
+    if not manual:
+        link = provided or discover(key, {**info}, meta)
+        if not link:
+            raise ImportProblem(
+                "No matching publisher transcript found. YouTube may still offer captions. Add an authorized transcript below and retry."
+            )
+        stage("Retrieving transcript")
+        try:
+            manual = captions(link, key, meta)
+        except UnicodeError:
+            raise ImportProblem("Use UTF-8 captions or paste the transcript.") from None
+        meta.update(
+            captions_url=link,
+            transcript="Linked captions" if provided else "Publisher captions",
+        )
+    elif not cached:
+        meta["transcript"] = "Supplied transcript"
+    stage("Preparing transcript chunks")
+    cues = parse(manual, meta, key)
+    meta["_raw"] = manual
+    return meta, grouped(cues)
 
 
 GITHUB = "https://api.github.com/repos/3b1b/captions/contents/"
@@ -190,7 +206,49 @@ def words(title):
     return set(re.findall(r"[a-z0-9]+", title.lower()))
 
 
-def discover(key, info):
+LANGS = {
+    "english": "en",
+    "hindi": "hi",
+    "spanish": "es",
+    "french": "fr",
+    "german": "de",
+    "portuguese": "pt",
+    "chinese": "zh",
+    "japanese": "ja",
+    "korean": "ko",
+    "italian": "it",
+    "arabic": "ar",
+    "russian": "ru",
+    "bengali": "bn",
+    "tamil": "ta",
+    "telugu": "te",
+    "urdu": "ur",
+    "turkish": "tr",
+}
+
+
+def discover(key, info, meta=None):
+    if meta is None:
+        meta = {}
+    if info.get("author") == "Lex Fridman":
+        page = BeautifulSoup(
+            fetch("https://lexfridman.com/podcast/", HTML, fixed_host="lexfridman.com")[
+                0
+            ],
+            "html.parser",
+        )
+        for item in page.select(".episode-item"):
+            if any(
+                a["href"].split("&")[0] == "https://www.youtube.com/watch?v=" + key
+                for a in item.select("a[href]")
+            ):
+                link = item.select_one('a[href*="-transcript"]')
+                return (
+                    link["href"]
+                    if link and link["href"].startswith("https://lexfridman.com/")
+                    else None
+                )
+        return None
     # Fetch only public publisher indexes. Never send the user's URL or ID to a search service.
     title = words(info.get("video_title", ""))
     author = info.get("author")
@@ -214,7 +272,39 @@ def discover(key, info):
             if canonical(
                 repository_file(folder + "video_url.txt").decode().strip()
             ).endswith("v=" + key):
-                return folder + "english/captions.srt"
+                entries = json.loads(
+                    fetch(folder, {"application/json"}, fixed_host="api.github.com")[0]
+                )
+                choices = [
+                    r["name"]
+                    for r in entries
+                    if r["type"] == "dir" and re.fullmatch("[a-z-]+", r["name"])
+                ]
+                meta["available_languages"] = [
+                    LANGS.get(name, name) for name in choices
+                ]
+                for language in sorted(
+                    choices,
+                    key=lambda lang: priority(
+                        LANGS.get(lang, lang), info.get("preferred_language")
+                    ),
+                )[:5]:
+                    path = folder + language + "/"
+                    files = {
+                        r["name"]
+                        for r in json.loads(
+                            fetch(
+                                path, {"application/json"}, fixed_host="api.github.com"
+                            )[0]
+                        )
+                    }
+                    for file in ["captions.srt", "auto_generated.srt"]:
+                        if file in files:
+                            meta["language"] = LANGS.get(language, language)
+                            meta["caption_type"] = (
+                                "automatic" if file.startswith("auto") else "publisher"
+                            )
+                            return path + file
         except (
             KeyError,
             TypeError,
