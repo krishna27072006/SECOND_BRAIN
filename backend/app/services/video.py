@@ -146,7 +146,11 @@ def metadata(url):
     return title, info
 
 
-def transcript(url, manual, provided, info, stage=lambda name: None):
+class AssistanceRequired(ImportProblem):
+    """No automatic source returned usable captions."""
+
+
+def transcript(url, manual, provided, info, stage=lambda name: None, fallback=None):
     key = url.split("v=")[1]
     meta = {"preferred_language": info.get("preferred_language")}
     cached = bool(info.get("cached") and manual)
@@ -166,25 +170,49 @@ def transcript(url, manual, provided, info, stage=lambda name: None):
                 }
             }
         )
-    if not manual:
-        link = provided or discover(key, {**info}, meta)
-        if not link:
-            raise ImportProblem(
-                "No matching publisher transcript found. YouTube may still offer captions. Add an authorized transcript below and retry."
-            )
-        stage("Retrieving transcript")
+    if manual:
+        if not cached:
+            meta["transcript"] = "Supplied transcript"
+        stage("Preparing transcript chunks")
+        cues = parse(manual, meta, key)
+    else:
         try:
+            link = provided or discover(key, dict(info), meta)
+            if not link:
+                raise ImportProblem("No matching publisher transcript found.")
+            stage("Retrieving transcript")
             manual = captions(link, key, meta)
-        except UnicodeError:
-            raise ImportProblem("Use UTF-8 captions or paste the transcript.") from None
-        meta.update(
-            captions_url=link,
-            transcript="Linked captions" if provided else "Publisher captions",
-        )
-    elif not cached:
-        meta["transcript"] = "Supplied transcript"
-    stage("Preparing transcript chunks")
-    cues = parse(manual, meta, key)
+            meta.update(
+                captions_url=link,
+                transcript="Linked captions" if provided else "Publisher captions",
+            )
+            cues = parse(manual, meta, key)
+        except (
+            ImportProblem,
+            UnicodeError,
+            TimeoutError,
+            ValueError,
+            AttributeError,
+        ) as exc:
+            # An explicit caption URL must never silently switch to a different track.
+            if provided:
+                if isinstance(exc, ImportProblem):
+                    raise
+                raise ImportProblem(
+                    "Check the linked captions or supply UTF-8 text."
+                ) from None
+            if not fallback:
+                raise AssistanceRequired(
+                    "No matching publisher transcript found. Supply an authorized transcript."
+                ) from None
+            meta = {"preferred_language": info.get("preferred_language")}
+            try:
+                manual = fallback(url, meta)
+                cues = parse(manual, meta, key)
+            except ImportProblem as error:
+                raise AssistanceRequired(str(error)) from None
+        stage("Preparing transcript chunks")
+    meta["timed"] = cues[0].start is not None
     meta["_raw"] = manual
     return meta, grouped(cues, meta.setdefault("_offsets", []))
 

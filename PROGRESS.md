@@ -134,3 +134,11 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 
 - Pushed through 311a8af on main and fetched the same revision. Confirmed migration 008, processing and caption services, three screenshots and this log in the published tree. No local_transcripts files are tracked. Final pre-publication scan found zero issues.
 - Phase 4.2 stops here. Automatic discovery for both exact videos remains unavailable. Provider timeouts may require Retry. Next action is manual review in /library and /chat. Await explicit approval before Phase 5.
+
+# Phase 4.3
+
+## A · Provider ordering
+
+- Reviewed baseline c3580ca, project documents, schema, single worker, caption parsing and tests. Existing .env.example placeholder is reserved for checkpoint B.
+- Updated backend/app/services/video.py and backend/tests/test_provider.py. Publisher failures now fall through a provider callback. Explicit imports and cached transcripts retain precedence. Confirmed YouTube access restrictions and the library's undocumented client. Skip direct integration. Supadata documents native-only timed retrieval.
+- Ruff passed. Local PostgreSQL tests passed 22 with the opt-in live source test deferred. Next action is B, server-side native requests, usage reservations and failure tests.
