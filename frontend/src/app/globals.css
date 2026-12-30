@@ -257,3 +257,18 @@
 .answer th {
   background: var(--color-raised);
 }
+
+.answer .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.4rem;
+}
+.answer li + li {
+  margin-top: 0.45rem;
+}
+.answer :is(h2, h3, h4) + p {
+  margin-top: 0.35rem;
+}
+.answer td {
+  vertical-align: top;
+}

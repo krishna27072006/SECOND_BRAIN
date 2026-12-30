@@ -1,26 +1,142 @@
-import { useState } from "react";
+import { useState, useDeferredValue } from "react";
 import { icons, sourceLabel } from "../sources";
+import type { Root, Element, ElementContent } from "hast";
+import remarkMath from "remark-math";
+import katex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import highlight from "rehype-highlight";
-import { ArrowUpRight, Check, Copy, Layers } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Layers,
+  RotateCcw,
+  ChevronDown,
+} from "lucide-react";
 import type { Source, Turn } from "@/lib/chat";
+
+// Only server-numbered text becomes a control. Leave literal examples in code alone.
+function references() {
+  function walk(node: Root | Element) {
+    for (const child of node.children) {
+      if (
+        child.type === "element" &&
+        !["code", "pre", "a"].includes(child.tagName)
+      )
+        walk(child);
+    }
+    if (node.type === "element") {
+      node.children = node.children.flatMap<ElementContent>((child) =>
+        child.type !== "text"
+          ? [child]
+          : child.value
+              .split(/(\[\[\d+\]\])/)
+              .filter(Boolean)
+              .map((value) =>
+                /^\[\[\d+\]\]$/.test(value)
+                  ? {
+                      type: "element",
+                      tagName: "sup",
+                      properties: {},
+                      children: [{ type: "text", value: value.slice(2, -2) }],
+                    }
+                  : { type: "text", value },
+              ),
+      );
+    }
+  }
+  return walk;
+}
+
+function SourceGroup({
+  items,
+  preview,
+}: {
+  items: { source: Source; index: number }[];
+  preview: (s: Source) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const source = items[0].source;
+  const Icon = icons[source.source_type ?? (source.page ? "pdf" : "note")];
+  const multiple = items.length > 1;
+  return (
+    <div className="rounded-xl border bg-panel min-w-0 self-start overflow-hidden">
+      <div className="flex items-center">
+        <button
+          className="flex items-center text-left gap-2.5 min-w-0 flex-1 px-3 py-2 hover:bg-raised"
+          onClick={() => preview(source)}
+        >
+          <Icon className="text-accent shrink-0" size={16} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium">{source.title}</span>
+            <span className="text-xs text-muted">
+              {sourceLabel(source)} · {items.length}{" "}
+              {multiple ? "passages" : "passage"}
+            </span>
+          </span>
+          {multiple ? null : <ArrowUpRight size={14} className="text-muted" />}
+        </button>
+        {multiple && (
+          <button
+            aria-expanded={expanded}
+            aria-label={"Supporting passages for " + source.title}
+            className="icon-btn mr-1"
+            onClick={() => setExpanded(!expanded)}
+          >
+            <ChevronDown size={16} className={expanded ? "rotate-180" : ""} />
+          </button>
+        )}
+      </div>
+      {expanded && (
+        <div className="enter">
+          {items.map(({ source: s, index }) => (
+            <button
+              key={index}
+              className="block border-t w-full text-left px-3 py-2 hover:bg-raised text-xs leading-5"
+              onClick={() => preview(s)}
+            >
+              <span className="text-accent">
+                [{index}] {sourceLabel(s)}
+              </span>
+              <span className="block text-muted line-clamp-2 wrap-anywhere">
+                {s.quote}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Response({
   turn,
   preview,
   follow,
+  regenerate,
   streaming = false,
 }: {
   turn: Turn;
   preview: (s: Source) => void;
+  regenerate?: () => void;
   follow?: (q: string) => void;
   streaming?: boolean;
 }) {
   const [copy, setCopy] = useState("");
+  const deferred = useDeferredValue(turn.content);
+  const groups = new Map<string, { source: Source; index: number }[]>();
+  turn.sources.forEach((source, i) => {
+    const key = source.document_id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push({ source, index: i + 1 });
+  });
   async function copyAnswer() {
     try {
-      await navigator.clipboard.writeText(turn.content);
+      await navigator.clipboard.writeText(
+        turn.content.replace(/\[\[(\d+)\]\]/g, "[$1]"),
+      );
       setCopy("Copied");
     } catch {
       setCopy("Select the text to copy manually.");
@@ -28,7 +144,7 @@ export function Response({
     setTimeout(() => setCopy(""), 2200);
   }
   return (
-    <article className="enter min-w-0">
+    <article className="min-w-0">
       <div className="flex items-center gap-2 font-semibold mb-3">
         <Layers size={18} className="text-accent" />
         SecondBrain
@@ -44,21 +160,47 @@ export function Response({
       <div className="answer text-[15px] leading-7 wrap-anywhere">
         <Markdown
           skipHtml
-          remarkPlugins={[remarkGfm]}
-          rehypePlugins={
-            streaming ? [] : [[highlight, { ignoreMissing: true }]]
-          }
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={[
+            references,
+            [katex, { trust: false, maxSize: 12, maxExpand: 500 }],
+            [highlight, { ignoreMissing: true }],
+          ]}
           disallowedElements={["img", "a", "input"]}
           unwrapDisallowed
           components={{
+            sup: ({ children }) => {
+              const n = Number(children),
+                source = turn.sources[n - 1];
+              if (!source && !streaming) return null;
+              return (
+                <sup>
+                  <button
+                    type="button"
+                    className="inline-flex items-center justify-center align-middle h-6 min-w-6 mx-0.5 px-1 rounded-md leading-none text-[11px] font-medium text-accent bg-accent/10 hover:bg-accent/20"
+                    aria-label={"Citation " + n}
+                    title={source?.title}
+                    disabled={!source}
+                    onClick={() => preview(source)}
+                  >
+                    {n}
+                  </button>
+                </sup>
+              );
+            },
             table: ({ children }) => (
-              <div className="overflow-x-auto">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Response table"
+                className="overflow-x-auto"
+              >
                 <table>{children}</table>
               </div>
             ),
           }}
         >
-          {turn.content}
+          {streaming ? deferred : turn.content}
         </Markdown>
       </div>
       {!streaming && (
@@ -67,29 +209,9 @@ export function Response({
             <div className="mt-5">
               <h2 className="eyebrow mb-2">Sources</h2>
               <div className="grid sm:grid-cols-2 gap-2">
-                {turn.sources.map((source, i) => {
-                  const Icon =
-                    icons[source.source_type ?? (source.page ? "pdf" : "note")];
-                  return (
-                    <button
-                      key={source.chunk_id}
-                      onClick={() => preview(source)}
-                      className="flex items-center gap-3 p-3 text-left border rounded-xl bg-panel hover:border-accent/60 hover:bg-raised min-w-0"
-                    >
-                      <Icon size={17} className="text-accent" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">
-                          {source.title}
-                        </span>
-                        <span className="text-xs text-muted">
-                          {sourceLabel(source)}
-                        </span>
-                      </span>
-                      <span className="text-subtle text-xs">{i + 1}</span>
-                      <ArrowUpRight size={15} className="text-muted" />
-                    </button>
-                  );
-                })}
+                {[...groups].map(([key, items]) => (
+                  <SourceGroup key={key} items={items} preview={preview} />
+                ))}
               </div>
             </div>
           )}
@@ -102,6 +224,16 @@ export function Response({
             >
               {copy === "Copied" ? <Check size={15} /> : <Copy size={15} />}
             </button>
+            {regenerate && (
+              <button
+                className="icon-btn"
+                aria-label="Regenerate response"
+                title="Regenerate response"
+                onClick={regenerate}
+              >
+                <RotateCcw size={15} />
+              </button>
+            )}
             <span role="status" className="text-xs text-muted">
               {copy}
             </span>

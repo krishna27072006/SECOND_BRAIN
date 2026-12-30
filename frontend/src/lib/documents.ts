@@ -12,6 +12,7 @@ export type Resource = {
 export type Detail = Resource & {
   body: string | null;
   source_info?: {
+    thumbnail?: string;
     author?: string;
     publisher?: string;
     published?: string;

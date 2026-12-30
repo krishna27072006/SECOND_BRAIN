@@ -196,6 +196,17 @@ export default function ResourceDialog({
               </span>
             ))}
           </div>
+          {detail?.source_info?.thumbnail && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={detail.source_info.thumbnail}
+              referrerPolicy="no-referrer"
+              alt=""
+              width={240}
+              height={135}
+              className="mt-3 rounded-lg aspect-video object-cover"
+            />
+          )}
           <Origin url={item.source_url} />
           {detail?.source_info && (
             <div className="text-xs text-muted wrap-anywhere">
@@ -370,7 +381,7 @@ export default function ResourceDialog({
               <p className="text-xs text-muted leading-5">
                 {kind === "website"
                   ? "Use a public article that can be read without signing in."
-                  : "Selected W3C videos include publisher captions. For other videos, add a public caption URL or paste a transcript."}
+                  : "We check supported publisher catalogs for captions. For other videos, attach captions or paste a transcript."}
               </p>
               {kind === "youtube" && <TranscriptFields />}
             </div>

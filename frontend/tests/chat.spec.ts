@@ -140,6 +140,8 @@ test("Chat with indexed note and paginated PDF, preview, persist and delete", as
     "|---|---|",
     "| Days | 21 |",
     "",
+    "Mass and energy $E=mc^2$",
+    "",
     "~~~python",
     "print(21)",
     "~~~",
@@ -171,6 +173,7 @@ test("Chat with indexed note and paginated PDF, preview, persist and delete", as
   await expect(answer).toHaveCount(1);
   await expect(answer.locator("table")).toContainText("Days");
   await expect(answer.locator("pre code.hljs")).toContainText("print(21)");
+  await expect(answer.locator(".katex")).toHaveCount(1);
   await expect(answer.locator("img")).toHaveCount(0);
   await page.evaluate(() => {
     let copied = "";

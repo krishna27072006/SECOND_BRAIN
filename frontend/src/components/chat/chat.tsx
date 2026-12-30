@@ -49,6 +49,7 @@ export default function Chat() {
   const [resources, setResources] = useState<Resource[]>([]);
   const [ids, setIds] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
+  const [replacing, setReplacing] = useState(false);
   const [pending, setPending] = useState("");
   const [status, setStatus] = useState("");
   const [partial, setPartial] = useState("");
@@ -76,6 +77,7 @@ export default function Chat() {
         : ids.length + " sources";
   function select(thread: Thread | null, messages: Turn[] = []) {
     attempt.current = null;
+    setReplacing(false);
     setCurrent(thread);
     setTurns(messages);
     setDraft("");
@@ -181,17 +183,24 @@ export default function Chat() {
       setSaving(false);
     }
   }
-  async function send(value: string) {
+  async function send(value: string, regenerate?: Turn) {
+    const selection = regenerate?.document_ids ?? ids;
     const question = value.trim();
     if (busy || !question || controller.current) return;
-    const key = JSON.stringify([question, current?.id, [...ids].sort()]);
+    const key = JSON.stringify([
+      question,
+      current?.id,
+      [...selection].sort(),
+      regenerate?.id,
+    ]);
     if (attempt.current?.key !== key)
       attempt.current = { key, id: crypto.randomUUID() };
     const abort = new AbortController();
     controller.current = abort;
     pinned.current = true;
+    setReplacing(!!regenerate);
     setPending(question);
-    setDraft("");
+    if (!regenerate) setDraft("");
     setStatus("Searching your library");
     setError("");
     let content = "";
@@ -199,9 +208,10 @@ export default function Chat() {
       for await (const event of ask(
         question,
         current?.id ?? null,
-        ids,
+        selection,
         attempt.current.id,
         abort.signal,
+        regenerate?.id,
       )) {
         if (event.type === "status") setStatus(event.text);
         if (event.type === "delta") {
@@ -213,20 +223,21 @@ export default function Chat() {
           const { thread, sources, suggestions } = event;
           setThreads([thread, ...threads.filter((t) => t.id !== thread.id)]);
           setTurns([
-            ...turns,
+            ...(regenerate ? turns.slice(0, -2) : turns),
             {
               role: "user",
               content: question,
               sources: [],
               suggestions: [],
-              document_ids: ids,
+              document_ids: selection,
             },
             {
               role: "assistant",
+              id: event.message_id,
               content,
               sources,
               suggestions,
-              document_ids: ids,
+              document_ids: selection,
             },
           ]);
           setCurrent(thread);
@@ -234,6 +245,14 @@ export default function Chat() {
         }
       }
     } catch (e) {
+      if (regenerate) {
+        setError(
+          abort.signal.aborted
+            ? "Stopped. Your previous answer is still shown."
+            : problem(e),
+        );
+        return;
+      }
       setDraft(question);
       setError(
         abort.signal.aborted
@@ -405,24 +424,30 @@ export default function Chat() {
                     )}
                   </section>
                 )}
-                {turns.map((turn, i) =>
-                  turn.role === "user" ? (
-                    <div key={i}>{questionBubble(turn.content)}</div>
-                  ) : (
-                    <Response
-                      key={current?.id + "-" + i}
-                      turn={turn}
-                      preview={preview}
-                      follow={
-                        i === turns.length - 1 && !busy
-                          ? (q) => {
-                              setDraft(q);
-                              input.current?.focus();
-                            }
-                          : undefined
-                      }
-                    />
-                  ),
+                {(replacing && pending ? turns.slice(0, -2) : turns).map(
+                  (turn, i) =>
+                    turn.role === "user" ? (
+                      <div key={i}>{questionBubble(turn.content)}</div>
+                    ) : (
+                      <Response
+                        key={current?.id + "-" + i}
+                        turn={turn}
+                        preview={preview}
+                        regenerate={
+                          turn.id && i === turns.length - 1 && !busy
+                            ? () => send(turns[i - 1].content, turn)
+                            : undefined
+                        }
+                        follow={
+                          i === turns.length - 1 && !busy
+                            ? (q) => {
+                                setDraft(q);
+                                input.current?.focus();
+                              }
+                            : undefined
+                        }
+                      />
+                    ),
                 )}
                 {pending && (
                   <>
@@ -461,7 +486,17 @@ export default function Chat() {
           {error && (
             <p role="alert" className="text-danger mb-3">
               {error}{" "}
-              {draft.trim() ? (
+              {replacing && turns.length >= 2 ? (
+                <button
+                  className="font-semibold underline text-ink"
+                  disabled={busy}
+                  onClick={() =>
+                    send(turns[turns.length - 2].content, turns.at(-1))
+                  }
+                >
+                  Retry
+                </button>
+              ) : draft.trim() ? (
                 <button
                   className="font-semibold underline text-ink"
                   disabled={busy}

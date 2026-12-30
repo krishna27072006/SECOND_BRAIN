@@ -10,6 +10,7 @@ export type Source = {
   seconds?: number | null;
 };
 export type Turn = {
+  id?: string;
   role: "user" | "assistant";
   content: string;
   sources: Source[];
@@ -20,7 +21,13 @@ export type History = Thread & { messages: Turn[] };
 type Event =
   | { type: "status" | "delta"; text: string }
   | { type: "error"; detail: string }
-  | { type: "done"; thread: Thread; sources: Source[]; suggestions: string[] };
+  | {
+      type: "done";
+      message_id?: string;
+      thread: Thread;
+      sources: Source[];
+      suggestions: string[];
+    };
 
 async function request(
   path: string,
@@ -68,11 +75,12 @@ export async function* ask(
   document_ids: string[],
   request_id: string,
   signal: AbortSignal,
+  regenerate_id?: string,
 ) {
   const res = await request(
     "chat",
     "POST",
-    { question, conversation_id, document_ids, request_id },
+    { question, conversation_id, document_ids, request_id, regenerate_id },
     signal,
   );
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
