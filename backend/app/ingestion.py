@@ -16,7 +16,7 @@ from .models import Chunk, Document
 from .reembed import ensure_compatible, lock_writes
 from .services.public_web import ImportProblem, article
 from .services.storage import location, pdf_lock
-from .services.video import video
+from .services.video import metadata, transcript
 
 sessions = sessionmaker(engine, expire_on_commit=False)
 ACTIVE = ("pending", "processing")
@@ -95,8 +95,23 @@ def process(document_id: UUID):
             if doc.source_type == "website":
                 title, meta, segments = article(doc.source_url)
             else:
-                title, meta, segments = video(
-                    doc.source_url, doc.body, info.get("captions_url")
+                title = ""
+                try:
+                    title, details = metadata(doc.source_url)
+                except ImportProblem:
+                    if not doc.body and not info.get("captions_url"):
+                        raise
+                else:
+                    with sessions.begin() as db:
+                        current = db.get(Document, document_id, with_for_update=True)
+                        if not current or current.status != "processing":
+                            return
+                        info = {**current.source_info, **details}
+                        current.source_info = info
+                        if title and info.get("auto_title"):
+                            current.title = title
+                meta, segments = transcript(
+                    doc.source_url, doc.body, info.get("captions_url"), info
                 )
             pieces = extract(doc, segments)
             digest = sha256(

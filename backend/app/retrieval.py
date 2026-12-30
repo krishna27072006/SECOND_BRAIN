@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from .ai import embeddings
+from .ai import dialogue, embeddings
 from .models import Chunk, Document
 from .schemas import Passage
 
@@ -195,14 +195,21 @@ def retrieve(
         if passages is not None:
             return passages
     query = question
-    if previous and (FOLLOW.search(question) or len(question.split()) <= 3):
-        query = previous[:300] + "\n" + previous_answer[:300] + "\n" + question
+    if previous and (dialogue.continuation(question) or FOLLOW.search(question)):
+        query = (
+            previous[:450]
+            + "\n"
+            + previous_answer[:500]
+            + "\n"
+            + dialogue.normalized(question)
+        )
     model, rows = embeddings.embed([query], query=True)
     if model != embeddings.profile()[0]:
         raise ValueError("Query model mismatch")
     scope = candidates(db, workspace, ids, rows[0])
     ranking = fuse(semantic(db, scope, rows[0]), keywords(db, scope, query))
-    best = ranking[:TOP_K]
+    count = {"brief": 4, "standard": TOP_K, "expanded": 8}[dialogue.depth(question)]
+    best = ranking[:count]
     if len(ids) > 1:
         # Reserve one semantic candidate per selected document, even if a
         # single large PDF occupies every slot in the global ranking.
@@ -215,7 +222,7 @@ def retrieve(
             .label("pos")
         ).subquery()
         per_doc = db.scalars(select(ranked.c.id).where(ranked.c.pos == 1)).all()
-        best = list(dict.fromkeys([*per_doc, *ranking]))[: max(TOP_K, len(per_doc))]
+        best = list(dict.fromkeys([*per_doc, *ranking]))[: max(count, len(per_doc))]
     limit = min(4000, CONTEXT_CHARS // max(1, len(best)))
     data = db.execute(
         select(

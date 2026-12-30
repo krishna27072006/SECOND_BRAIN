@@ -154,6 +154,14 @@ def fetch(url, accepted, *, fixed_host=None):
                     raise ImportProblem(
                         "The site is rate limiting imports. Retry later."
                     )
+                if fixed_host == "www.youtube.com" and response.status in (
+                    400,
+                    404,
+                    410,
+                ):
+                    raise ImportProblem(
+                        "This video is unavailable or unsupported. Check the link or paste an authorized transcript."
+                    )
                 if response.status != 200:
                     raise ImportProblem(
                         "Source unavailable. Check the link or retry later."

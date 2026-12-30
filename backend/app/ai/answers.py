@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, TypeAdapter
 from pydantic_core import from_json
 
 from ..schemas import Citation
-from . import provider
+from . import dialogue, provider
 
 INSUFFICIENT = (
     "I couldn't find enough evidence in the selected resources to answer that question."
@@ -24,10 +24,21 @@ the supplied material, cite representative excerpts from each relevant document 
 that longer documents may be sampled. 'This' and 'it' refer to the selected material unless
 the question refers to a previous answer. If the user asks for multiple sources, address each
 relevant document and cite its supporting excerpts. Identify articles and video transcripts by
-their supplied type. Never invent a timestamp or URL. Resolve follow-ups using recent conversation. Cite only passages actually used. Every claim needs support. Use concise Markdown,
-tables or fenced code with language when helpful. Do not include citations, source IDs, file
-names or page numbers in the answer body. The application renders the verified sources.
-Include up to two short relevant follow-up questions answerable from these passages."""
+their supplied type. Never invent a timestamp or URL. Resolve follow-ups using recent conversation. Cite only passages actually used. Every claim needs support.
+Resolve informal phrasing, typos, pronouns and corrections from the dialogue. A style or depth
+change applies to the whole active topic including every subject of a comparison. Only narrow
+when asked. Resolve numbered references against the latest relevant list or table. Continue
+without repeating earlier material. A new question takes precedence over prior topics.
+Lead with the useful distinction. Adapt to the latest request. For brief answers use at most
+three short sentences or bullets (aim under 55 words). For deeper answers explain mechanisms,
+connections and tradeoffs under meaningful Markdown subheadings. Use a compact GFM table for
+multi-way comparisons unless the user wants prose or brevity. For practical examples use a
+numbered list. Label constructed analogies or examples as illustrative, derive them only from
+supported concepts and never attribute them to a source. Prefer plain language for beginners.
+Use short paragraphs, bold key terms sparingly, numbered steps for procedures, structured
+study notes or takeaways when requested. Use fenced code with language and $TeX$ for math.
+Avoid filler, repetitive definitions and generic closing paragraphs. Offer up to two specific
+new follow-up questions supported by the excerpts. Never invent page numbers or links."""
 
 
 class Proof(BaseModel):
@@ -87,13 +98,63 @@ def verified(proofs, passages):
         if not quote or quote not in normalize(passage.content):
             raise InvalidEvidence
         sources.setdefault(
-            passage.chunk_id,
+            proof.id,
             Citation(**passage.model_dump(exclude={"content"}), quote=quote),
         )
     return list(sources.values())
 
 
-async def answer(question, history, hits, *, broad=False):
+class Block(BaseModel):
+    evidence: list[Proof] = Field(min_length=1, max_length=8)
+    label: str
+    answer: str
+
+
+class Structured(BaseModel):
+    blocks: list[Block] = Field(max_length=16)
+    suggestions: list[str] = Field(max_length=2)
+
+
+def render(data, passages, layout, final=False):
+    ids = {}
+    parts = []
+    blocks = data.get("blocks", [])
+    for i, item in enumerate(blocks):
+        if "answer" not in item:
+            break
+        block = Block.model_validate(item)
+        verified(block.evidence, passages)
+        for proof in block.evidence:
+            ids.setdefault(proof.id, len(ids) + 1)
+        complete = final or i < len(blocks) - 1 or "suggestions" in data
+        text = block.answer
+        if re.search(r"\[\[\d+\]\]", text + block.label):
+            raise InvalidEvidence
+        label = " ".join(block.label.split()).replace("|", " ").strip("#* ")
+        if layout == "table":
+            text = text.replace("\n", " ").replace("|", r"\|")
+            if i == 0:
+                parts.append("| Topic | Explanation |\n| --- | --- |")
+            text = f"| **{label}** | {text}"
+        elif layout == "numbered":
+            text = f"{i + 1}. " + (f"**{label}** — " if label else "") + text
+        elif label:
+            text = f"### {label}\n\n{text}"
+        if complete:
+            if not block.answer.strip():
+                raise InvalidEvidence
+            text += " " + " ".join(
+                f"[[{ids[key]}]]" for key in dict.fromkeys(p.id for p in block.evidence)
+            )
+            if layout == "table":
+                text += " |"
+        parts.append(text)
+    return ("\n" if layout in ("table", "numbered") else "\n\n").join(parts), verified(
+        [Proof(id=k) for k in ids], passages
+    )
+
+
+async def answer(question, history, hits, *, broad=False, summary=False):
     passages = excerpts(hits)
     if passages:
         groups = {}
@@ -102,6 +163,8 @@ async def answer(question, history, hits, *, broad=False):
         payload = {
             "task": "Overview of selected material" if broad else "Answer the question",
             "question": question,
+            "depth": dialogue.depth(question),
+            "recent_topic": dialogue.topic(history),
             "history": history,
             "passages": [
                 {
@@ -117,38 +180,76 @@ async def answer(question, history, hits, *, broad=False):
         raw = ""
         emitted = ""
         proofs = TypeAdapter(list[Proof])
-        schema = Output.model_json_schema()
+        layout = dialogue.layout(question)
+        schema = (Output if summary else Structured).model_json_schema()
         schema["$defs"]["Proof"]["properties"]["id"]["enum"] = list(passages)
-        async for part in provider.generate(SYSTEM, payload, schema):
+        directive = "Return plain text, no inline markers."
+        if not summary:
+            if (
+                dialogue.depth(question) == "brief"
+                and history
+                and re.search(r"(?m)^2\. ", history[-1]["text"])
+            ):
+                layout = "numbered"
+            payload["layout"] = layout
+            schema["properties"]["blocks"]["description"] = {
+                "table": "One row per subject. For a comparison of three items produce THREE distinct blocks, never combine subjects into a single row.",
+                "sections": "One section per subtopic. Explain how and why, preserving all topics of the prior comparison.",
+                "numbered": "One block per example or step. Preserve item order when shortening. Prefix invented examples with Illustrative.",
+                "paragraphs": "Separate short paragraphs. Use one per subject.",
+            }[layout] + " Return [] for insufficient evidence."
+            payload["history"] = [
+                {**m, "text": re.sub(r"\[\[\d+\]\]", "", m["text"])} for m in history
+            ]
+            directive = """Return blocks in reading order. Each has its own exact evidence IDs FIRST,
+then a short label and ONE short answer paragraph. Never write citations or source IDs in
+the answer or label. The app adds them. For missing evidence return an empty blocks array.
+Follow layout exactly. For table, each block is one distinct subject or comparison row,
+label is the subject and answer describes it on consistent dimensions, no pipes.
+For sections, provide separate labeled blocks for the major ideas with useful detail.
+For numbered, one block per item. For paragraphs, leave labels empty. For simple words
+give one short block per concept. For brief responses keep all blocks combined under 55 words.
+Keep code fences intact within one block."""
+        async for part in provider.generate(SYSTEM + "\n" + directive, payload, schema):
             raw += part
             if not raw.strip():
                 continue
             data = from_json(raw, allow_partial="trailing-strings")
-            if "answer" not in data or not data.get("evidence"):
+            if "blocks" in data:
+                text, _ = render(data, passages, layout)
+            elif "answer" in data and data.get("evidence"):
+                verified(proofs.validate_python(data["evidence"]), passages)
+                text = data["answer"]
+            else:
                 continue
-            verified(proofs.validate_python(data["evidence"]), passages)
-            text = data["answer"]
             if not text.startswith(emitted):
                 raise InvalidEvidence
-            if len(text) > len(emitted):
+            if text != emitted:
                 yield "delta", text[len(emitted) :]
                 emitted = text
-        output = Output.model_validate_json(raw)
-        sources = verified(output.evidence, passages)
-        if sources and output.answer.strip() and output.answer == emitted:
+        data = from_json(raw)
+        if "blocks" in data:
+            output = Structured.model_validate(data)
+            text, sources = render(data, passages, layout, True)
+        else:
+            output = Output.model_validate(data)
+            sources = verified(output.evidence, passages)
+            text = output.answer
+        if sources:
+            if not text.strip() or not text.startswith(emitted):
+                raise InvalidEvidence
+            if text != emitted:
+                yield "delta", text[len(emitted) :]
             yield (
                 "result",
                 (
-                    output.answer,
+                    text,
                     sources,
                     [s[:180] for s in output.suggestions if not injection.search(s)],
                 ),
             )
             return
-        # With an explicitly empty evidence array, discard even a provider-written
-        # refusal and render the local missing-evidence message. Unknown IDs
-        # raise above and must never be classified as a lack of source material.
-        if emitted or output.evidence:
+        if emitted:
             raise InvalidEvidence
     yield "delta", INSUFFICIENT
     yield "result", (INSUFFICIENT, [], [])

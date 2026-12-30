@@ -127,6 +127,7 @@ class SearchRequest(BaseModel):
 
 
 class ChatRequest(SearchRequest):
+    regenerate_id: UUID | None = None
     request_id: UUID | None = None
     conversation_id: UUID | None = None
 
@@ -161,6 +162,7 @@ class Thread(BaseModel):
 
 
 class Turn(BaseModel):
+    id: UUID
     model_config = ConfigDict(from_attributes=True)
     role: str
     content: str

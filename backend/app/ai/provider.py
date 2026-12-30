@@ -8,6 +8,7 @@ from google import genai
 from google.genai import types
 
 from ..config import settings
+from .dialogue import budget
 
 
 def client():
@@ -47,7 +48,9 @@ async def generate(system, payload, schema):
         system_instruction=system,
         response_mime_type="application/json",
         response_json_schema=schema,
-        max_output_tokens=1800,
+        max_output_tokens=budget(
+            payload["question"], sum(len(p["text"]) for p in payload["passages"])
+        ),
         thinking_config=types.ThinkingConfig(thinking_level="minimal")
         if model.startswith("gemini-3")
         else None,

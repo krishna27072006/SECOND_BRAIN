@@ -1,5 +1,6 @@
 """YouTube metadata and publisher-provided captions. Never fetch video or audio."""
 
+import base64
 import html
 import json
 import re
@@ -22,26 +23,6 @@ CAPTIONS = {
     "application/x-subrip",
     "application/octet-stream",
 }
-# Publisher pages with explicit YouTube video IDs and English caption tracks.
-PUBLISHERS = {"20SHvU2PKsM": "https://www.w3.org/WAI/videos/standards-and-benefits/"}
-
-PUBLISHERS.update(
-    {
-        key: "https://www.w3.org/WAI/perspective-videos/" + slug + "/"
-        for key, slug in {
-            "93UgG72os8M": "keyboard",
-            "Hui87z2Vx8o": "contrast",
-            "tfkzj5VC9P8": "layout",
-            "8Rn5pXCdZWU": "speech",
-            "CzfKB3PuuIY": "controls",
-            "iWO5N3n1DXU": "captions",
-            "rbiI65Jcz5s": "customizable",
-            "7RHG_XiQ0ck": "voice",
-            "BYRxF2yInfA": "understandable",
-            "E1fEv4Vpexg": "notifications",
-        }.items()
-    }
-)
 
 
 def canonical(url):
@@ -62,10 +43,28 @@ def canonical(url):
 
 
 def captions(url, key):
-    raw, final, mime = fetch(url, CAPTIONS | HTML)
+    if url.startswith(GITHUB) and re.fullmatch(
+        r"\d{4}/[a-z0-9-]+/english/captions.srt", url[len(GITHUB) :]
+    ):
+        raw = repository_file(url)
+        mime = "text/plain"
+        final = url
+    else:
+        raw, final, mime = fetch(url, CAPTIONS | HTML)
     if mime in HTML:
         page = BeautifulSoup(raw, "html.parser")
         video = page.find("video", attrs={"data-youtube-id": key})
+        if not video:
+            # Some publishers identify the video through a canonical embed.
+            for frame in page.select("iframe[src]"):
+                try:
+                    if canonical(urljoin(final, frame["src"])).endswith("v=" + key):
+                        videos = page.select("video")
+                        if len(videos) == 1 and not videos[0].get("data-youtube-id"):
+                            video = videos[0]
+                            break
+                except ImportProblem:
+                    continue
         if not video:
             raise ImportProblem("Use a direct VTT or SRT captions link for this video.")
         track = video.select_one('track[srclang="en"][src]') or video.select_one(
@@ -131,33 +130,118 @@ def timeline(text):
     return groups
 
 
-def video(url, manual, provided):
-    key = url.split("v=")[1]
+def metadata(url):
+    raw, _, _ = fetch(
+        "https://www.youtube.com/oembed?" + urlencode({"url": url, "format": "json"}),
+        {"application/json"},
+        fixed_host="www.youtube.com",
+    )
     try:
-        raw, _, _ = fetch(
-            "https://www.youtube.com/oembed?"
-            + urlencode({"url": url, "format": "json"}),
-            {"application/json"},
-            fixed_host="www.youtube.com",
-        )
-        meta = json.loads(raw)
-    except (ImportProblem, ValueError):
-        if not manual:
-            raise ImportProblem(
-                "Video unavailable, private or restricted. Check the video or paste an authorized transcript."
-            ) from None
-        meta = {}
-    info = {"author": meta.get("author_name", ""), "publisher": "YouTube"}
+        data = json.loads(raw)
+        title = " ".join(data["title"].split())[:200]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise ImportProblem("YouTube metadata was unreadable. Retry later.") from None
+    info = {
+        "author": str(data.get("author_name", ""))[:200],
+        "publisher": "YouTube",
+        "video_title": title,
+    }
+    thumbnail = data.get("thumbnail_url", "")
+    if isinstance(thumbnail, str) and re.fullmatch(
+        r"https://i.ytimg.com/vi/" + url.split("v=")[1] + r"/[a-z]+\.jpg", thumbnail
+    ):
+        info["thumbnail"] = thumbnail
+    return title, info
+
+
+def transcript(url, manual, provided, info):
+    key = url.split("v=")[1]
     if manual:
-        info["transcript"] = "Pasted transcript"
-        text = manual
-    else:
-        link = provided or PUBLISHERS.get(key)
-        if not link:
-            raise ImportProblem(
-                "No supported public caption source found. Add a caption URL or paste a permitted transcript and retry."
-            )
+        return {"transcript": "Pasted transcript"}, timeline(manual)
+    link = provided or discover(key, info)
+    if not link:
+        raise ImportProblem(
+            "No matching publisher captions found. Paste an authorized transcript or supply a caption file or link, then retry."
+        )
+    try:
         text = captions(link, key)
-        info["captions_url"] = link
-        info["transcript"] = "Linked captions" if provided else "Publisher captions"
-    return meta.get("title", ""), info, timeline(text)
+    except UnicodeError:
+        raise ImportProblem("Use UTF-8 captions or paste the transcript.") from None
+    return {
+        "captions_url": link,
+        "transcript": "Linked captions" if provided else "Publisher captions",
+    }, timeline(text)
+
+
+GITHUB = "https://api.github.com/repos/3b1b/captions/contents/"
+
+
+def repository_file(url):
+    raw, _, _ = fetch(url, {"application/json"}, fixed_host="api.github.com")
+    try:
+        return base64.b64decode(json.loads(raw)["content"])
+    except (ValueError, KeyError, TypeError):
+        raise ImportProblem(
+            "Publisher caption file unavailable. Supply a transcript."
+        ) from None
+
+
+def words(title):
+    return set(re.findall(r"[a-z0-9]+", title.lower()))
+
+
+def discover(key, info):
+    # Fetch only public publisher indexes. Never send the user's URL or ID to a search service.
+    title = words(info.get("video_title", ""))
+    author = info.get("author")
+    if author == "3Blue1Brown":
+        try:
+            lessons = json.loads(repository_file(GITHUB + "app/src/data/lessons.json"))
+            matches = [
+                row for row in lessons if re.fullmatch(r"\d{4}/[a-z0-9-]+", row["path"])
+            ]
+            if not matches or not title:
+                return None
+
+            def score(row):
+                tokens = words(row["title"])
+                return len(title & tokens) / len(title | tokens)
+
+            best = max(matches, key=score)
+            if score(best) < 0.45:
+                return None
+            folder = GITHUB + best["path"] + "/"
+            if canonical(
+                repository_file(folder + "video_url.txt").decode().strip()
+            ).endswith("v=" + key):
+                return folder + "english/captions.srt"
+        except (
+            KeyError,
+            TypeError,
+            AttributeError,
+            json.JSONDecodeError,
+            UnicodeError,
+        ):
+            raise ImportProblem(
+                "Publisher index unavailable. Supply a transcript."
+            ) from None
+    if author == "W3C Web Accessibility Initiative (WAI)":
+        index = "https://www.w3.org/WAI/" + (
+            "perspective-videos/"
+            if "perspectives" in title
+            else "fundamentals/accessibility-intro/"
+        )
+        raw, final, _ = fetch(index, HTML, fixed_host="www.w3.org")
+        page = BeautifulSoup(raw, "html.parser")
+        links = page.select(
+            'main a[href^="/WAI/perspective-videos/"]'
+            if "perspectives" in title
+            else 'a[href^="/WAI/videos/"]'
+        )
+        if links:
+            candidate = max(
+                links, key=lambda a: len(title & words(a.get_text(" ", strip=True)))
+            )
+            # captions() verifies the publisher's video ID before following any track.
+            return urljoin(final, candidate["href"])
+    return None

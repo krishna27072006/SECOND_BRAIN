@@ -65,6 +65,7 @@ async def generate(hits):
             [],
             hits,
             broad=True,
+            summary=True,
         ):
             if kind == "result":
                 text, sources, _ = result

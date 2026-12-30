@@ -362,3 +362,77 @@ def test_network_failure_then_retry(reader, monkeypatch):
         assert reader.get(THREADS).json() == []
     assert ask(reader, **data)[-1]["type"] == "done"
     assert len(reader.get(THREADS).json()) == 1
+
+
+def test_topic_and_layout():
+    from app.ai import dialogue
+
+    question = "how ml ,dl and ai are different"
+    history = [{"role": "user", "text": question}]
+    assert dialogue.layout(question) == "table"
+    for text in [
+        "give me a dipper explanantion",
+        "Explain in simple words.",
+        "Compare them in a table.",
+        "Give practical examples.",
+        "Make it shorter.",
+        "Explain the second point in more detail.",
+        "no i mean give me more breif explanantion",
+    ]:
+        assert dialogue.continuation(text)
+        history.append({"role": "user", "text": text})
+        assert dialogue.topic(history) == question
+    assert dialogue.depth("give me a dipper explanantion") == "expanded"
+    assert dialogue.depth("no i mean give me more breif explanantion") == "brief"
+    assert dialogue.budget("Make it shorter", 9000) < dialogue.budget(
+        "Detailed notes", 9000
+    )
+    assert dialogue.budget("Detailed notes", 100) < dialogue.budget(
+        "Detailed notes", 9000
+    )
+
+
+def test_structured_stream_and_regenerate(reader, monkeypatch):
+    doc = note(
+        reader,
+        "The Atlas beacon flashes every 42 seconds. "
+        + "The second beacon uses solar power. " * 20,
+    )
+
+    async def generate(system, payload, schema):
+        assert "blocks" in schema["properties"]
+        yield '{"blocks":[{"evidence":[{"id":"S1.1"}],"label":"Atlas","answer":"42 '
+        yield 'seconds."},{"evidence":[{"id":"S1.2"}],"label":"Second","answer":"Solar."}],"suggestions":[]}'
+
+    monkeypatch.setattr(provider, "generate", generate)
+    data = {"document_ids": [doc], "question": "Compare them in a table."}
+    events = ask(reader, **data)
+    answer = "".join(e["text"] for e in events if e["type"] == "delta")
+    assert "| **Atlas**" in answer and "[[1]]" in answer and "[[2]]" in answer
+    done = events[-1]
+    assert len(done["sources"]) == 2
+    key = done["thread"]["id"]
+    data.update(
+        conversation_id=key, regenerate_id=done["message_id"], request_id=str(uuid4())
+    )
+    replaced = ask(reader, **data)[-1]
+    assert replaced["message_id"] != done["message_id"]
+    assert ask(reader, **data)[-1] == replaced
+    assert len(reader.get(THREADS + "/" + key).json()["messages"]) == 2
+    assert (
+        reader.post(
+            API + "/chat", json={**data, "request_id": str(uuid4())}
+        ).status_code
+        == 409
+    )
+
+    async def invalid(*args):
+        yield '{"blocks":[{"evidence":[{"id":"S9.9"}],"label":"Fake","answer":"Unsafe"}],"suggestions":[]}'
+
+    monkeypatch.setattr(provider, "generate", invalid)
+    events = ask(
+        reader,
+        **{**data, "request_id": str(uuid4()), "regenerate_id": replaced["message_id"]},
+    )
+    assert events[-1]["status"] == 502 and not any(e["type"] == "delta" for e in events)
+    assert reader.get(THREADS + "/" + key).json()["messages"][-1]["content"] == answer

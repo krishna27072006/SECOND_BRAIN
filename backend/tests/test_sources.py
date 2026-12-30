@@ -189,7 +189,11 @@ def test_import_retry_duplicates_summary_and_isolation(reader, monkeypatch):
 
 def test_video_retry_and_timecodes(reader):
     path = add(reader, "https://youtu.be/abcdefghijk", "youtube")
-    assert reader.get(path).json()["status"] == "failed"
+    failed = reader.get(path).json()
+    assert failed["status"] == "failed"
+    assert (
+        failed["title"] == "Test talk" and failed["source_info"]["author"] == "Teacher"
+    )
     assert (
         reader.post(
             path + "/retry",
@@ -274,6 +278,29 @@ def test_public_sources(client):
     assert {p["source_type"] for p in hits} == {"pdf", "note", "website", "youtube"}
     assert all(p["seconds"] is not None for p in hits if p["source_type"] == "youtube")
     print("Public article and video chunks", site["chunk_count"], talk["chunk_count"])
+    summary = client.post(ROOT + "/" + talk["id"] + "/summary")
+    assert summary.status_code == 200
+    assert summary.json()["sources"][0]["seconds"] is not None
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": "Compare the accessibility advice in all four sources. Give a separate row for the PDF, note, website and video with evidence from each.",
+            "document_ids": [d["id"] for d in (site, talk, note, paper)],
+        },
+    )
+    frames = [
+        json.loads(line[6:])
+        for line in response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    assert frames[-1]["type"] == "done", frames[-1].get("detail")
+    assert {s["source_type"] for s in frames[-1]["sources"]} == {
+        "pdf",
+        "note",
+        "website",
+        "youtube",
+    }
+    print("Video summary and four-source answer verified")
 
 
 def test_citation_persistence(reader, monkeypatch):
@@ -302,3 +329,29 @@ def test_citation_persistence(reader, monkeypatch):
     assert reader.post(path + "/summary").json()["sources"] == [source]
     signup(reader)
     assert reader.get("/api/v1/sources/" + source["chunk_id"]).status_code == 404
+
+
+def test_caption_provenance_and_formats(monkeypatch):
+    assert video.canonical("https://youtube.com/shorts/20SHvU2PKsM") == WATCH
+    assert video.canonical("https://youtu.be/20SHvU2PKsM?t=9") == WATCH
+    for path, kind in [("manual.srt", "captions"), ("automatic.vtt", "subtitles")]:
+
+        def fetch(url, *args, kind=kind, path=path, **kwargs):
+            if url.endswith(path):
+                return (
+                    b"00:00:12,000 --> 00:00:16,000\nAccessible controls",
+                    url,
+                    "text/plain",
+                )
+            return (
+                f'<video data-youtube-id="20SHvU2PKsM"><track src="/{path}" kind="{kind}" srclang="en"></video>'.encode(),
+                url,
+                "text/html",
+            )
+
+        monkeypatch.setattr(video, "fetch", fetch)
+        assert video.transcript(WATCH, None, "https://example.org/page", {})[1] == [
+            (12, "Accessible controls")
+        ]
+        with pytest.raises(web.ImportProblem):
+            video.captions("https://example.org/page", "abcdefghijk")

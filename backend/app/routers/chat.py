@@ -1,7 +1,7 @@
 import asyncio
 import json
 import logging
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
 from .. import retrieval
-from ..ai import answers
+from ..ai import answers, dialogue
 from ..dependencies import DB, CurrentUser, limiter
 from ..models import Chunk, Conversation, Document, Message
 from ..schemas import ChatRequest, History, Passage, Rename, SearchRequest, Thread, Turn
@@ -180,27 +180,46 @@ def save_pair(db, workspace, data, position, result):
         )
         db.add(row)
         db.flush()
-    for offset, (role, content) in enumerate(
-        [("user", data.question), ("assistant", answer)], 1
-    ):
+    if data.regenerate_id:
+        response = db.scalar(
+            select(Message).where(
+                Message.conversation_id == row.id,
+                Message.position == position,
+                Message.role == "assistant",
+                Message.id == data.regenerate_id,
+            )
+        )
+        if not response:
+            raise HTTPException(409, "This answer changed. Reopen the chat.")
+        response.id = uuid4()
+        response.request_id = data.request_id
+    else:
         db.add(
             Message(
                 conversation_id=row.id,
-                position=position + offset,
-                request_id=data.request_id if offset == 1 else None,
-                role=role,
-                content=content,
+                position=position + 1,
+                request_id=data.request_id,
+                role="user",
+                content=data.question,
                 document_ids=data.document_ids,
-                sources=[s.model_dump(mode="json") for s in sources]
-                if offset == 2
-                else [],
-                suggestions=suggestions if offset == 2 else [],
             )
         )
+        response = Message(
+            conversation_id=row.id,
+            position=position + 2,
+            role="assistant",
+            document_ids=data.document_ids,
+        )
+        db.add(response)
+    response.content = answer
+    response.sources = [s.model_dump(mode="json") for s in sources]
+    response.suggestions = suggestions
     db.flush()
     summary = Thread.model_validate(row).model_dump(mode="json")
+    message_id = str(response.id)
     db.commit()
     return {
+        "message_id": message_id,
         "thread": summary,
         "sources": [s.model_dump(mode="json") for s in sources],
         "suggestions": suggestions,
@@ -225,6 +244,15 @@ def replay(db, workspace, data):
     if not pair:
         return None
     question, row = pair
+    if (question.role == "assistant") != bool(data.regenerate_id):
+        raise HTTPException(409, "Retry does not match the original operation.")
+    if data.regenerate_id:
+        question = db.scalars(
+            select(Message).where(
+                Message.conversation_id == row.id,
+                Message.position == question.position - 1,
+            )
+        ).one()
     if (
         question.content != data.question
         or set(question.document_ids) != set(data.document_ids)
@@ -240,6 +268,7 @@ def replay(db, workspace, data):
     return event("delta", text=response.content) + event(
         "done",
         thread=Thread.model_validate(row).model_dump(mode="json"),
+        message_id=str(response.id),
         sources=response.sources,
         suggestions=response.suggestions,
     )
@@ -250,6 +279,8 @@ def replay(db, workspace, data):
 def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
     workspace = personal(user, db)
     ready = retrieval.validate_scope(db, workspace, data.document_ids)
+    if data.regenerate_id and (not data.conversation_id or not data.request_id):
+        raise HTTPException(422, "Regeneration needs a conversation and request ID.")
     saved_response = replay(db, workspace, data)
     if saved_response:
         return StreamingResponse(iter([saved_response]), media_type="text/event-stream")
@@ -261,17 +292,36 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
             select(Message)
             .where(Message.conversation_id == row.id)
             .order_by(Message.position.desc())
-            .limit(6)
+            .limit(18)
         ).all()
         if last:
             position = last[0].position
-        for message in last:
+        if data.regenerate_id:
+            if (
+                len(last) < 2
+                or last[0].id != data.regenerate_id
+                or last[0].role != "assistant"
+                or last[1].content != data.question
+                or set(last[1].document_ids) != set(data.document_ids)
+            ):
+                raise HTTPException(
+                    409,
+                    "Only the latest answer with its original sources can be regenerated.",
+                )
+            last = last[2:]
+        for i, message in enumerate(last):
             if set(message.document_ids) != set(data.document_ids):
                 break
-            recent.insert(0, {"role": message.role, "text": message.content[:650]})
-    previous = recent[-2]["text"] if len(recent) > 1 else ""
+            recent.insert(
+                0,
+                {
+                    "role": message.role,
+                    "text": message.content[: 3200 if i == 0 else 360],
+                },
+            )
+    previous = dialogue.topic(recent) if dialogue.continuation(data.question) else ""
     previous_answer = recent[-1]["text"] if recent else ""
-    broad = retrieval.overview(data.question, previous)
+    broad = retrieval.overview(previous or data.question)
     db.commit()
 
     def fetch_hits():
@@ -304,6 +354,8 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
                         yield event("delta", text=value)
                     else:
                         result = value
+            if await request.is_disconnected():
+                return
             saved = await run_in_threadpool(
                 save_pair, db, workspace, data, position, result
             )
