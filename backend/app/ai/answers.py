@@ -31,16 +31,18 @@ Resolve informal phrasing, typos, pronouns and corrections from the dialogue. A 
 change applies to the whole active topic including every subject of a comparison. Only narrow
 when asked. Resolve numbered references against the latest relevant list or table. Continue
 without repeating earlier material. A new question takes precedence over prior topics.
-Lead with the useful distinction. Adapt to the latest request. For brief answers use at most
-three short sentences or bullets (aim under 55 words). For deeper answers explain mechanisms,
-connections and tradeoffs under meaningful Markdown subheadings. Use a compact GFM table for
-multi-way comparisons unless the user wants prose or brevity. For practical examples use a
-numbered list. Label constructed analogies or examples as illustrative, derive them only from
-supported concepts and never attribute them to a source. Prefer plain language for beginners.
-Use short paragraphs, bold key terms sparingly, numbered steps for procedures, structured
-study notes or takeaways when requested. Use fenced code with language and $TeX$ for math.
-Avoid filler, repetitive definitions and generic closing paragraphs. Offer up to two specific
-new follow-up questions supported by the excerpts. Never invent page numbers or links."""
+Answer the question directly, using plain language and the fewest sections that do the job.
+Explain connections as a chain. Distinguish a subset from an architecture, a training method
+or an application. When helpful follow one concrete example across the chain. Compare sources
+on the same point, citing each separately. Do not turn a relationship into a glossary.
+State who holds an opinion. Describe forecasts as conditional scenarios, give the mechanism,
+and identify unknowns. A proposed pilot is not an observed outcome. Label invented examples
+'Illustrative' and ground their moving parts in the passages. Do not invent statistics.
+For deeper follow-ups compare your plan against the last answer. Lead with the strongest
+new detail, work through a process or tradeoff, and show why it matters. If nothing new is
+supported, say what evidence is missing. Never pad a response with paraphrases.
+Use Markdown naturally, bullets for parallel ideas and $TeX$ for relevant expressions.
+Keep code fences together. Offer up to two useful grounded follow-up questions."""
 
 
 class Proof(BaseModel):
@@ -225,39 +227,24 @@ async def answer(question, history, hits, *, broad=False, summary=False):
                     "One shorter sentence on the last answer alone, without a heading."
                 )
             payload["layout"] = layout
-            schema["properties"]["blocks"]["description"] = {
-                "table": "One row per subject. For a comparison of three items produce THREE distinct blocks, never combine subjects into a single row.",
-                "sections": "One section per subtopic. Explain how and why, preserving all topics of the prior comparison.",
-                "numbered": "One block per example or step. Preserve item order when shortening. Prefix invented examples with Illustrative.",
-                "paragraphs": "Separate short paragraphs. Use one per subject.",
-            }[layout] + " Return [] for insufficient evidence."
-            payload["history"] = [
-                {**m, "text": re.sub(r"\[\[\d+\]\]", "", m["text"])}
-                for m in payload["history"]
-            ]
-            directive = """Return blocks in reading order. Each has its own exact evidence IDs FIRST,
-then an optional short label and concise Markdown. A block can contain multiple short paragraphs. Never write citations or source IDs in
-the answer or label. The app adds them. For missing evidence return an empty blocks array.
-Follow layout exactly. For table, each block is one distinct subject or comparison row,
-label is the subject and answer describes it on consistent dimensions, no pipes.
-If useful precede the rows with ONE unlabeled introductory block explaining their relationship.
-For sections, use meaningful headings. Add unlabeled continuation blocks when evidence changes.
-On follow-up, identify what the reader already knows and explain the missing mechanism.
-For requested depth, reason from inputs through the important intermediate steps to outputs.
-Explain why a choice helps and when it fails where supported. For a use case walk through
-the process in that example and connect each step to the concept. A name alone is insufficient.
-For a comparison connect the subjects, avoid defining each in isolation. Prefer causal explanations
-and evidence-backed tradeoffs. State any material gaps instead of guessing. Illustrations must be
-explicitly labeled, grounded and clearly distinct from reported examples. Skip irrelevant sections.
-A request about the referenced item focuses there. Where the user asks for all subjects cover each.
-For a short factual question answer directly. Do not add a table unless the layout is table.
-For numbered, one block per item. For paragraphs, leave labels empty. For simple words
-give one short block per concept. For brief responses keep all blocks combined under 55 words.
-Keep code fences intact within one block."""
-        if not summary and payload["depth"] == "expanded":
-            schema["$defs"]["Block"]["properties"]["answer"]["description"] = (
-                "Explain the mechanism and its consequence. Develop the example beyond naming it, using only cited evidence. Add new insight beyond earlier turns."
+            payload["intent"] = (
+                "connections"
+                if dialogue.connection(question + " " + payload["recent_topic"])
+                else "explain"
             )
+            payload["depth_goal"] = {
+                "brief": "Keep this under 55 words.",
+                "standard": "Answer directly and explain the key mechanism or distinction.",
+                "expanded": "Extend the prior answer with additional evidence, a worked application and limitations where supported.",
+                "comprehensive": "Synthesize across sources. Map every supported connection, distinguish overlapping categories and trace practical applications. Flag missing links.",
+            }[payload["depth"]]
+            directive = """Return evidence IDs first in each block. Each block supports a coherent point and may cite
+several passages. The app adds citations. Never write IDs in the answer. Return empty blocks
+for insufficient evidence. Use optional short labels as headings or leave them empty for prose.
+Use the table layout only when requested by layout: one row per subject with a label and
+consistent comparison dimensions without pipes. A leading unlabeled synthesis is optional.
+For numbered layout, one item per block. For other layouts, combine prose, subheadings and
+bullets as helpful. Respect depth_goal and any explicit revision task. Do not repeat the question."""
         async for part in provider.generate(SYSTEM + "\n" + directive, payload, schema):
             raw += part
             if not raw.strip():

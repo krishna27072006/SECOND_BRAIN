@@ -1,0 +1,34 @@
+[
+  {
+    "question": "What is the future of humanity according to AI and ML?",
+    "model": "gemini-3.6-flash",
+    "error": "ServerError",
+    "status": 503,
+    "seconds": 2.44,
+    "tokens": null
+  },
+  {
+    "question": "Give more detailed response.",
+    "model": "gemini-3.6-flash",
+    "error": "ReadTimeout",
+    "status": null,
+    "seconds": 30.54,
+    "tokens": null
+  },
+  {
+    "question": "How are ML and DL related?",
+    "model": "gemini-3.6-flash",
+    "error": "ReadTimeout",
+    "status": null,
+    "seconds": 30.27,
+    "tokens": null
+  },
+  {
+    "question": "How are AI, ML, DL, neural networks, transformers and reinforcement learning connected? Explain their relationships, differences and practical applications across my resources.",
+    "model": "gemini-3.6-flash",
+    "error": "ReadTimeout",
+    "status": null,
+    "seconds": 30.26,
+    "tokens": null
+  }
+]

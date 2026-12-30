@@ -14,7 +14,7 @@ to no i mean go on from us your last down break like actually about using some i
 just all three both each technology technologies concept concepts
 use cases real-world time how work works practical limitations strengths disadvantages
 benefits drawbacks real-world applications two four use-case relationships simpler
-mechanism mechanisms process does do happens section sections"""
+mechanism mechanisms process does do happens section sections comprehensive extensively exhaustive"""
 STYLE = frozenset(STYLE_WORDS.split())
 
 
@@ -71,14 +71,28 @@ def topic(history):
     )
 
 
+def connection(text):
+    return bool(
+        re.search(
+            r"\b(related|relate|connect\w*|relationship\w*|interact\w*|fit together|link\w*)\b|संबंध|जुड़े",
+            text,
+            re.IGNORECASE,
+        )
+    )
+
+
 def depth(text):
     q = normalized(text)
     if re.search("संक्षेप|छोटा|कम शब्द", q):
         return "brief"
-    if re.search("विस्तार|गहराई|उदाहरण", q):
-        return "expanded"
     if re.search(r"\b(brief\w*|short\w*|concise|tldr|one sentence)\b", q):
         return "brief"
+    if re.search(
+        r"\b(exhaustive|comprehensive|in[- ]depth analysis|extensive)\b|व्यापक", q
+    ) or (connection(q) and (q.count(",") >= 3 or "across" in q)):
+        return "comprehensive"
+    if re.search("विस्तार|गहराई|उदाहरण", q):
+        return "expanded"
     if re.search(
         r"\b(deeper|deeply|deep dive|how (?:they|it) works?|limitations?|use cases?|mechanisms?|detail\w*|notes|technical|thorough\w*|step.by.step|in depth|elaborate)\b",
         q,
@@ -88,14 +102,24 @@ def depth(text):
 
 
 def budget(question, chars):
-    ceiling = {"brief": 1200, "expanded": 4600, "standard": 2600}[depth(question)]
-    return min(ceiling, 1400 + chars // 3)
+    ceiling = {
+        "brief": 1200,
+        "expanded": 4600,
+        "comprehensive": 6500,
+        "standard": 2600,
+    }[depth(question)]
+    return min(
+        ceiling,
+        {"expanded": 2400, "comprehensive": 3800}.get(depth(question), 1400)
+        + chars // 3,
+    )
 
 
 def layout(question):
     q = normalized(question)
     if re.search(r"\b(table|tabular)\b|तालिका", q) or (
         depth(q) == "standard"
+        and not connection(q)
         and re.search(r"\b(compare|versus|vs|different|differences?|distinguish)\b", q)
     ):
         return "table"
@@ -104,7 +128,7 @@ def layout(question):
         and "deeper" not in q
     ):
         return "numbered"
-    if depth(q) == "expanded" or re.search(
+    if depth(q) in ("expanded", "comprehensive") or re.search(
         r"\b(summary|summari[sz]\w*|takeaways)\b", q
     ):
         return "sections"
@@ -137,8 +161,12 @@ def rewrite(question, topic, previous):
         headings = re.findall(r"(?m)^(?:### |\| \*\*|\d+\. \*\*)([^*\n|]+)", previous)
         subject = target or " ".join(headings[:8]) or previous[:350]
         query = f"{topic[:450]}\n{subject[:450]}\n{question}"
-    if depth(question) == "expanded" and question.isascii():
-        query += "\nmechanism process inputs outcomes applications constraints"
+    if topic and depth(question) in ("expanded", "comprehensive") and not target:
+        # Preserve the topic without letting a generic length request dominate the embedding.
+        if re.search(r"\bfuture|forecast|predict", topic, re.IGNORECASE):
+            query = f"{topic[:500]}\n{subject[:220]}\npossible outcomes risks assumptions uncertainty evidence"
+        elif connection(topic):
+            query += "\nmechanisms dependencies tradeoffs and examples"
     return re.sub(r"\[\[\d+\]\]", "", query)
 
 

@@ -212,3 +212,6 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 
 - Verified GitHub main at 74b5c09 after a fast-forward from ab1d7f0. Confirmed migration, graph page, expansion code, benchmark, diagnostic and screenshot in the fetched tree. Normal API settings restored. Live production browser smoke test passed against the saved demo in 5.4 s. Final staged and history scan returned zero findings. Next.js generated frontend/AGENTS.md remains local and untracked.
 - Phase 5 is complete. Next action is manual review of /graph and /chat. Wait for approval before any follow-on work.
+
+## Phase 5.1 A — response quality
+Changed ai/answers, dialogue, routers/chat and retrieval to preserve topic and recent sources, reward additional facets, tune depth and explain mechanisms. Added chat tests and evaluation/quality fixtures. Ruff clean after binding the scoring closure. Targeted 29 passed, one live test deferred. Fixed evidence baseline and revised Lite both 4/4, Flash 3.6 zero then 2/4. Retain Flash-Lite. Project limits require AI Studio sign-in. Next implement usage controls and embedding reuse.

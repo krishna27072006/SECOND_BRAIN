@@ -198,6 +198,7 @@ def retrieve(
     broad=False,
     previous_answer="",
     graph=True,
+    prior_chunks=None,
 ):
     if broad:
         passages = coverage(db, workspace, ids)
@@ -209,31 +210,47 @@ def retrieve(
         raise ValueError("Query model mismatch")
     scope = candidates(db, workspace, ids, rows[0])
     ranking = fuse(semantic(db, scope, rows[0]), keywords(db, scope, query))
-    count = {"brief": 4, "standard": TOP_K, "expanded": 8}[dialogue.depth(question)]
-    if dialogue.depth(question) == "expanded":
-        # Retain top results and favor fresh contexts over overlapping neighbors.
-        count = 10
-        if len(ranking) > count:
-            neighbors = db.execute(
-                scope.add_columns(Chunk.document_id, Chunk.position).where(
-                    Chunk.id.in_(ranking)
-                )
+    depth = dialogue.depth(question)
+    count = {"brief": 4, "standard": TOP_K, "expanded": 10, "comprehensive": 12}[depth]
+    if depth in ("expanded", "comprehensive") or dialogue.connection(question):
+        # Diversify within the fused candidates. Keep the top two anchors.
+        if depth == "standard":
+            count = 7
+        pool = db.execute(
+            scope.add_columns(Chunk.document_id, Chunk.position, Chunk.content).where(
+                Chunk.id.in_(ranking)
             )
-            docs, positions = {}, {}
-            for chunk_id, doc_id, pos in neighbors:
-                docs[chunk_id], positions[chunk_id] = doc_id, pos
-            diverse = []
-            for key in ranking:
-                if key in docs and (
-                    len(diverse) < 3
-                    or all(
-                        docs[key] != docs[old]
-                        or abs(positions[key] - positions[old]) > 1
-                        for old in diverse
-                    )
-                ):
-                    diverse.append(key)
-            ranking = list(dict.fromkeys(diverse + ranking))
+        ).all()
+        terms = (
+            set(re.findall(r"[\w-]{2,}", (previous + " " + question).casefold()))
+            - dialogue.STYLE
+        )
+        meta = {
+            cid: (doc, pos, terms & set(re.findall(r"[\w-]+", body.casefold())))
+            for cid, doc, pos, body in pool
+        }
+        order = [k for k in ranking if k in meta]
+        chosen = order[:2]
+        while len(chosen) < min(count, len(order)):
+            known = set().union(*(meta[k][2] for k in chosen))
+
+            def score(k, known=known):
+                doc, pos, tags = meta[k]
+                fresh = prior_chunks and str(k) not in prior_chunks
+                different = all(meta[j][0] != doc for j in chosen)
+                adjacent = any(
+                    meta[j][0] == doc and abs(meta[j][1] - pos) <= 1 for j in chosen
+                )
+                return (
+                    5 * min(len(tags - known), 3)
+                    + 3 * different
+                    + 3 * bool(fresh)
+                    - 3 * adjacent
+                    - order.index(k) * 0.55
+                )
+
+            chosen.append(max((k for k in order if k not in chosen), key=score))
+        ranking = list(dict.fromkeys(chosen + ranking))
     best = ranking[:count]
     if len(ids) > 1:
         # Reserve one semantic candidate per selected document, even if a

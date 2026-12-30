@@ -1,0 +1,46 @@
+[
+  {
+    "question": "What is the future of humanity according to AI and ML?",
+    "model": "gemini-3.6-flash",
+    "answer": "### Workforce and Retraining\n\nAccording to one perspective, AI may automate routine tasks and alter jobs in the future. This conditional scenario indicates that the distribution of benefits among people could depend on access to retraining, though it remains an unobserved forecast rather than a documented trend. [[1]]\n\n### Energy Consumption\n\nAnother potential future scenario involves lower energy usage through forecasting electricity demand to assist utilities with generation scheduling. However, because training models also consumes energy, the net effect and timeline remain unknown. [[2]]",
+    "words": 84,
+    "references": [
+      4,
+      6
+    ],
+    "exact": true,
+    "seconds": 14.64,
+    "tokens": 1476
+  },
+  {
+    "question": "Give more detailed response.",
+    "model": "gemini-3.6-flash",
+    "answer": "### Workforce Automation and Retraining Scenarios\n\nIn the author's view presented in the YouTube video transcript, AI may automate routine tasks and alter future job landscapes. This conditional prediction suggests that the ultimate impact on humanity depends heavily on access to retraining to determine who benefits. Because this is an uncertain future forecast rather than a documented employment trend, the actual long-term outcomes for workers remain unmeasured. [[1]]\n\n### Energy Consumption Tradeoffs\n\nA potential future scenario outlined in the documents involves using machine learning to lower energy consumption by forecasting electricity demand, which helps utilities schedule generation more efficiently. However, this potential benefit is counterbalanced by the significant energy required to train models. Because the available sources do not provide data on the net energy balance or a specific timeline, the overall outcome of this scenario remains unknown. [[2]]\n\n### Practical Application and Limitations in Healthcare\n\nIn real-world applications such as healthcare, machine learning classifiers are designed to learn patterns from labeled examples and prioritize cases for human review. For instance, a proposed medical pilot uses ML to flag scans while a human reviewer inspects suspected abnormalities. However, this proposal faces operational limitations: data gathered from one hospital may not transfer accurately to another, requiring ongoing monitoring of missed cases across different sites to identify potential bias. The pilot has no measured outcomes yet. [[3]] [[4]]",
+    "words": 226,
+    "references": [
+      4,
+      6,
+      1,
+      5
+    ],
+    "exact": true,
+    "seconds": 12.22,
+    "tokens": 1862
+  },
+  {
+    "question": "How are ML and DL related?",
+    "model": "gemini-3.6-flash",
+    "error": "ServerError",
+    "status": 503,
+    "seconds": 3.63,
+    "tokens": null
+  },
+  {
+    "question": "How are AI, ML, DL, neural networks, transformers and reinforcement learning connected? Explain their relationships, differences and practical applications across my resources.",
+    "model": "gemini-3.6-flash",
+    "error": "ReadTimeout",
+    "status": null,
+    "seconds": 30.24,
+    "tokens": null
+  }
+]

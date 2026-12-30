@@ -286,6 +286,7 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
         return StreamingResponse(iter([saved_response]), media_type="text/event-stream")
     position = 0
     recent = []
+    prior_chunks = set()
     if data.conversation_id:
         row = thread(db, workspace, data.conversation_id)
         last = db.scalars(
@@ -312,11 +313,15 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
         for i, message in enumerate(last):
             if set(message.document_ids) != set(data.document_ids):
                 break
+            if i == 0:
+                prior_chunks = {s.get("chunk_id") for s in message.sources}
             recent.insert(
                 0,
                 {
                     "role": message.role,
-                    "text": message.content[: 3200 if i == 0 else 360],
+                    "text": message.content[
+                        : 4800 if i == 0 else 750 if i == 1 else 300
+                    ],
                 },
             )
     previous = dialogue.topic(recent) if dialogue.continuation(data.question) else ""
@@ -335,6 +340,7 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
             previous,
             broad=broad,
             graph=data.graph,
+            prior_chunks=prior_chunks if previous else None,
             previous_answer=previous_answer,
         )
         db.commit()

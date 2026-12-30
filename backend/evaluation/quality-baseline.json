@@ -1,0 +1,56 @@
+[
+  {
+    "question": "What is the future of humanity according to AI and ML?",
+    "model": "gemini-3.1-flash-lite",
+    "answer": "### Work and Employment\n\nAI may automate routine tasks and shift job landscapes, though these predictions remain uncertain. Access to retraining programs is expected to be a critical factor in determining who benefits from these changes. [[1]]\n\n### Energy Consumption\n\nOne potential outcome is improved energy efficiency, as forecasting tools can assist utilities in managing electricity generation. However, the overall environmental impact remains unclear because the process of training these models itself requires significant energy. [[2]]",
+    "words": 76,
+    "references": [
+      4,
+      6
+    ],
+    "exact": true,
+    "seconds": 2.26,
+    "tokens": 1613
+  },
+  {
+    "question": "Give more detailed response.",
+    "model": "gemini-3.1-flash-lite",
+    "answer": "### Workforce Dynamics\n\nAI and machine learning are projected to automate routine labor, fundamentally altering professional landscapes. This evolution is speculative rather than a confirmed trend; the ultimate impact on individual welfare hinges largely on the widespread availability and efficacy of future retraining initiatives. [[1]]\n\n### Environmental Implications\n\nThe future energy outlook remains ambivalent. While AI forecasting tools may optimize electricity demand management and reduce waste, the substantial computational energy required to train these large models creates a counter-pressure. Consequently, the net impact on global energy consumption remains undetermined. [[2]]\n\n### Human-AI Collaboration\n\nRather than fully autonomous outcomes, future models likely function as diagnostic assistants. In medical contexts, for example, ML may prioritize scans for human review to improve efficiency. This requires continuous oversight to detect systemic bias, as models trained on specific local datasets may fail to generalize across diverse populations or settings. [[3]] [[4]]",
+    "words": 146,
+    "references": [
+      4,
+      6,
+      1,
+      5
+    ],
+    "exact": true,
+    "seconds": 2.61,
+    "tokens": 1889
+  },
+  {
+    "question": "How are ML and DL related?",
+    "model": "gemini-3.1-flash-lite",
+    "answer": "### Relationship Overview\n\nDeep learning (DL) is a specialized subset of machine learning (ML). While traditional machine learning classifiers often require manually designed input features, deep learning leverages multilayer neural networks to automatically learn complex patterns directly from data. [[1]]\n\n### Operational Differences\n\nBecause deep learning models utilize successive layers to process information, they typically demand significantly more computational power and larger volumes of data to train effectively compared to conventional machine learning approaches. [[1]]",
+    "words": 75,
+    "references": [
+      2
+    ],
+    "exact": true,
+    "seconds": 1.98,
+    "tokens": 1615
+  },
+  {
+    "question": "How are AI, ML, DL, neural networks, transformers and reinforcement learning connected? Explain their relationships, differences and practical applications across my resources.",
+    "model": "gemini-3.1-flash-lite",
+    "answer": "| Topic | Explanation |\n| --- | --- |\n| **AI and ML** | AI serves as the broad field encompassing both rule-based systems and ML. Unlike fixed-rule systems, ML learns patterns from data for tasks like case prioritization. [[1]] |\n| **DL and Neural Networks** | DL is a subset of ML that utilizes multilayer neural networks. It automatically learns hierarchical features from raw data, which requires more computational power than standard classifiers. [[2]] |\n| **Transformers and RL** | Transformers are neural network architectures utilizing attention mechanisms to weigh context. RL is a feedback-based training method that can optionally employ deep neural networks to learn policies. [[3]] |",
+    "words": 111,
+    "references": [
+      1,
+      2,
+      3
+    ],
+    "exact": true,
+    "seconds": 2.29,
+    "tokens": 1701
+  }
+]

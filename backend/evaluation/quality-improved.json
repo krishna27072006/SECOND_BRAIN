@@ -1,0 +1,57 @@
+[
+  {
+    "question": "What is the future of humanity according to AI and ML?",
+    "model": "gemini-3.1-flash-lite",
+    "answer": "### Job market and automation\n\nPredictive models suggest that artificial intelligence may automate routine tasks and alter employment landscapes. This forecast remains uncertain, and the extent to which individuals benefit from these changes depends on their access to professional retraining. [[1]]\n\n### Energy consumption\n\nA potential future involves reduced energy consumption, as AI can assist utilities in forecasting electricity demand to optimize generation schedules. However, this is balanced against the energy required to train the models themselves, and it is currently unknown whether the net effect will be positive or when such changes might occur. [[2]]",
+    "words": 96,
+    "references": [
+      4,
+      6
+    ],
+    "exact": true,
+    "seconds": 2.36,
+    "tokens": 1494
+  },
+  {
+    "question": "Give more detailed response.",
+    "model": "gemini-3.1-flash-lite",
+    "answer": "### Evolution of Employment\n\nAI is predicted to automate routine tasks, potentially shifting the employment landscape. This forecast is currently speculative rather than an observed trend, and the long-term impact on humanity is contingent upon whether individuals have adequate access to professional retraining to adapt to these changes. [[1]]\n\n### Energy Consumption Dynamics\n\nA prospective future for humanity involves more efficient energy utilization through AI-driven demand forecasting, which could assist utilities in better scheduling power generation. However, this is offset by the significant computational energy required to train such models. It is currently unknown if the net energy impact will be positive or when such benefits might materialize. [[2]]\n\n### Illustrative Application: Healthcare\n\nIn healthcare, a proposed pilot involves using machine learning to flag medical scans for human review. While this aims to prioritize cases, the system faces limitations: data from one facility may not generalize to another, and there is a need to monitor for bias by tracking missed cases across different locations. No outcomes for this approach have been measured yet. [[3]]",
+    "words": 174,
+    "references": [
+      4,
+      6,
+      5
+    ],
+    "exact": true,
+    "seconds": 2.4,
+    "tokens": 1792
+  },
+  {
+    "question": "How are ML and DL related?",
+    "model": "gemini-3.1-flash-lite",
+    "answer": "### Relationship\n\nDeep learning (DL) is a subset of machine learning (ML). While conventional machine learning classifiers often rely on manually designed input features, deep learning utilizes multilayer neural networks to automatically learn features\u2014such as edges, shapes, and objects\u2014directly from raw data. [[1]]",
+    "words": 43,
+    "references": [
+      2
+    ],
+    "exact": true,
+    "seconds": 2.35,
+    "tokens": 1396
+  },
+  {
+    "question": "How are AI, ML, DL, neural networks, transformers and reinforcement learning connected? Explain their relationships, differences and practical applications across my resources.",
+    "model": "gemini-3.1-flash-lite",
+    "answer": "### AI, ML, and DL Hierarchy\n\nThe relationship is hierarchical: Artificial Intelligence (AI) is the broad field that encompasses both fixed-rule systems and Machine Learning (ML). ML is a subfield of AI that learns patterns from data rather than relying on explicit rules. Deep Learning (DL) is a further subset of ML, characterized specifically by its use of multilayer neural networks. While traditional ML classifiers may rely on manually designed input features, DL models leverage these layers to automatically learn complex representations like edges or objects from raw data, though they often demand greater computational resources. [[1]] [[2]]\n\n### Neural Networks, Transformers, and Reinforcement Learning\n\nNeural networks are the foundational architecture for Deep Learning. Transformers are a specialized type of neural network architecture that utilizes an 'attention' mechanism to weigh the importance of different parts of input data, which is effective for disambiguating context in tasks like language translation. Reinforcement Learning (RL) is distinct as it refers to a training methodology based on an agent taking actions to receive rewards or feedback. Importantly, while RL can be used to train a deep neural policy, it does not fundamentally require a neural network, as the method itself focuses on the learning approach rather than the specific architecture. [[3]]\n\n### Practical Applications and Constraints\n\nThese technologies serve various functional roles: ML is applied in healthcare to prioritize cases for human review or to flag potential abnormalities in medical scans. Transformers are used to resolve linguistic ambiguities in translation. Reinforcement Learning is used for navigation, such as enabling a robot to learn travel routes. Additionally, forecasting techniques are being considered to optimize electricity demand and utility generation. A noted constraint is that models trained on data from one site may not generalize to others, and their widespread implementation requires consideration of energy consumption and potential bias. [[1]] [[3]] [[4]] [[5]]",
+    "words": 307,
+    "references": [
+      1,
+      2,
+      3,
+      5,
+      6
+    ],
+    "exact": true,
+    "seconds": 3.55,
+    "tokens": 1892
+  }
+]

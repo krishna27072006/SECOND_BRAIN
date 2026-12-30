@@ -468,3 +468,20 @@ def test_educational_followup_rewrite():
     assert not dialogue.narrow_revision(
         "Give a brief explanation of all three.", history
     )
+
+
+def test_adaptive_intent_and_expansion():
+    from app.ai import dialogue
+
+    assert dialogue.connection("How are ML and DL related?")
+    assert (
+        dialogue.depth("How are AI, ML, DL, networks and transformers connected?")
+        == "comprehensive"
+    )
+    q = "Give more detailed response."
+    assert dialogue.continuation(q) and dialogue.depth(q) == "expanded"
+    assert "uncertainty" in dialogue.rewrite(
+        q, "What is the future of humanity?", "Scenarios"
+    )
+    assert dialogue.depth("Explain briefly in detail") == "brief"
+    assert dialogue.depth("विस्तार से बताओ") == "expanded"
