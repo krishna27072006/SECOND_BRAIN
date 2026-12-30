@@ -205,7 +205,7 @@ def retrieve(
         if passages is not None:
             return passages
     query = dialogue.rewrite(question, previous, previous_answer)
-    model, rows = embeddings.embed([query], query=True)
+    model, rows = embeddings.cached(workspace, [query], query=True)
     if model != embeddings.profile()[0]:
         raise ValueError("Query model mismatch")
     scope = candidates(db, workspace, ids, rows[0])

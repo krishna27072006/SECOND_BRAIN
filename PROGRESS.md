@@ -215,3 +215,6 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 
 ## Phase 5.1 A — response quality
 Changed ai/answers, dialogue, routers/chat and retrieval to preserve topic and recent sources, reward additional facets, tune depth and explain mechanisms. Added chat tests and evaluation/quality fixtures. Ruff clean after binding the scoring closure. Targeted 29 passed, one live test deferred. Fixed evidence baseline and revised Lite both 4/4, Flash 3.6 zero then 2/4. Retain Flash-Lite. Project limits require AI Studio sign-in. Next implement usage controls and embedding reuse.
+
+## Phase 5.1 B — quota and reuse
+Added migration 011, provider/usage, settings, cached embeddings, retrieval, saved batches and progress for every source. Model-scoped PostgreSQL reservations, per-input batch accounting, bounded 5xx retries and no stream replay. Schema check clean, 57 passed/4 skipped before new tests and 31 passed/3 live skipped after batching adjustment. Eight identical concurrent mock queries used one embed. Local ledger excludes other clients and pre-migration calls. Next refine graph coverage, ranking and canvas.

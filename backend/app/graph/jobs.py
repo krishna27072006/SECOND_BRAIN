@@ -153,6 +153,7 @@ async def process(job):
             )
             if (
                 transient
+                and (code != 429 or "perday" not in str(exc).lower())
                 and not attempt
                 and await asyncio.to_thread(state, token, "retrying")
             ):

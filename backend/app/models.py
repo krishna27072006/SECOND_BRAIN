@@ -214,3 +214,12 @@ class Evidence(Record, Base):
         Index("ix_proof_node", "workspace_id", "entity_id"),
         Index("ix_proof_link", "workspace_id", "relation_id"),
     )
+
+
+class ProviderUsage(Record, Base):
+    __tablename__ = "provider_usage"
+    model: Mapped[str]
+    units: Mapped[int]
+    estimate: Mapped[int]
+    attempt: Mapped[int]
+    __table_args__ = (Index("usage_window", "model", "created_at"),)

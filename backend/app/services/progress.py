@@ -36,4 +36,4 @@ class Progress:
             doc = db.get(Document, self.key, with_for_update=True)
             if not doc or doc.status != "processing":
                 raise RuntimeError("Job ended")
-            doc.source_info = {**doc.source_info, "progress": snapshot}
+            doc.source_info = {**(doc.source_info or {}), "progress": snapshot}

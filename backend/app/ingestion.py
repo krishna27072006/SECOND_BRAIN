@@ -94,7 +94,7 @@ def extract(document, segments=None, offsets=None, stored=None):
     return pieces
 
 
-def video_batches(doc, pieces, stored, progress):
+def save_batches(doc, pieces, stored, progress):
     # Incomplete documents are excluded from every retrieval query. Only
     # reuse a contiguous prefix from this exact document, model and timing.
     model, dim = embeddings.profile()
@@ -105,7 +105,8 @@ def video_batches(doc, pieces, stored, progress):
         offset = len(saved)
         if offset > len(pieces) or any(
             c.position != i
-            or (c.seconds, c.content) != pieces[i]
+            or (c.page if doc.source_type == "pdf" else c.seconds, c.content)
+            != pieces[i]
             or c.cue_times != stored[i]
             or c.embedding_model != model
             or len(c.embedding) != dim
@@ -113,17 +114,25 @@ def video_batches(doc, pieces, stored, progress):
         ):
             db.execute(delete(Chunk).where(Chunk.document_id == doc.id))
             offset = 0
-    for start in range(offset, len(pieces), 16):
-        texts = [t for _, t in pieces[start : start + 16]]
+    start = offset
+    while start < len(pieces):
+        texts = []
+        cost = 0
+        for _, t in pieces[start : start + min(16, settings.gemini_embed_rpm)]:
+            size = len(t.encode()) + 32
+            if texts and cost + size > settings.gemini_embed_tpm:
+                break
+            cost += size
+            texts.append(t)
         progress("Generating embeddings", start, len(pieces))
         try:
-            name, batch = embeddings.embed(texts)
+            name, batch = embeddings.cached(doc.workspace_id, texts, sessions=sessions)
         except Exception as exc:
             if getattr(exc, "code", None) != 429 or "perday" in str(exc).lower():
                 raise
             progress("Rate limited · retrying in one minute", start, len(pieces))
             time.sleep(62)
-            name, batch = embeddings.embed(texts)
+            name, batch = embeddings.cached(doc.workspace_id, texts, sessions=sessions)
         if (
             model != name
             or len(batch) != len(texts)
@@ -143,12 +152,14 @@ def video_batches(doc, pieces, stored, progress):
                         document_id=doc.id,
                         position=i,
                         cue_times=stored[i],
-                        seconds=seconds,
+                        page=seconds if doc.source_type == "pdf" else None,
+                        seconds=seconds if doc.source_type == "youtube" else None,
                         content=content,
                         embedding_model=model,
                         embedding=vector,
                     )
                 )
+        start += len(texts)
     progress("Finalizing resource", len(pieces), len(pieces))
 
 
@@ -163,7 +174,7 @@ def process(document_id: UUID):
         )
     if doc is None:
         return
-    progress = Progress(sessions, document_id) if doc.source_type == "youtube" else None
+    progress = Progress(sessions, document_id)
     assistance = False
     stored = []
     message = "Could not read the source. Check the original and retry."
@@ -188,7 +199,7 @@ def process(document_id: UUID):
                         current = db.get(Document, document_id, with_for_update=True)
                         if not current or current.status != "processing":
                             return
-                        info = {**current.source_info, **details}
+                        info = {**(current.source_info or {}), **details}
                         current.source_info = info
                         if title and info.get("auto_title"):
                             current.title = title
@@ -220,17 +231,13 @@ def process(document_id: UUID):
                 current.content_hash = digest
                 if title and info.get("auto_title"):
                     current.title = " ".join(title.split())[:200] or current.title
-                current.source_info = {**current.source_info, **meta}
+                current.source_info = {**(current.source_info or {}), **meta}
         else:
             pieces = extract(doc)
         message = (
             "Embedding failed. Check the model configuration or connection and retry."
         )
-        texts = [content for _, content in pieces]
-        if progress:
-            video_batches(doc, pieces, stored, progress)
-        else:
-            model, vectors = embeddings.embed(texts)
+        save_batches(doc, pieces, stored or [None] * len(pieces), progress)
         message = "Could not save chunks. Please retry."
         with sessions.begin() as db:
             current = db.get(Document, document_id, with_for_update=True)
@@ -238,31 +245,10 @@ def process(document_id: UUID):
                 return
             lock_writes(db)
             ensure_compatible(db)
-            if not progress:
-                if any(
-                    (model, len(vector)) != embeddings.profile() for vector in vectors
-                ):
-                    raise ValueError("Unexpected embedding profile")
-                db.execute(delete(Chunk).where(Chunk.document_id == document_id))
-                for position, ((page, content), vector) in enumerate(
-                    zip(pieces, vectors, strict=True)
-                ):
-                    db.add(
-                        Chunk(
-                            document_id=document_id,
-                            position=position,
-                            cue_times=stored[position] if stored else None,
-                            page=page if doc.source_type == "pdf" else None,
-                            seconds=page if doc.source_type == "youtube" else None,
-                            content=content,
-                            embedding_model=model,
-                            embedding=vector,
-                        )
-                    )
             if progress:
                 db.flush()
                 current.source_info = {
-                    **current.source_info,
+                    **(current.source_info or {}),
                     "progress": progress.snapshot(
                         "Ready for AI chat", len(pieces), len(pieces)
                     ),
@@ -297,7 +283,7 @@ def process(document_id: UUID):
             if progress:
                 last = failed.progress or {}
                 failed.source_info = {
-                    **failed.source_info,
+                    **(failed.source_info or {}),
                     "progress": progress.snapshot(
                         "Transcript assistance required" if assistance else "Failed",
                         last.get("processed", 0),

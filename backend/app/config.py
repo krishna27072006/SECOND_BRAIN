@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr = SecretStr("")
     gemini_chat_model: str = "gemini-3.1-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-2"
+    gemini_embed_rpm: int = Field(75, ge=1)
+    gemini_embed_tpm: int = Field(24000, ge=1)
+    gemini_embed_rpd: int = Field(850, ge=1)
+    gemini_chat_rpm: int = Field(12, ge=1)
     graph_auto: bool = True
     graph_chunks: int = Field(6, ge=1, le=12)
     graph_batch: int = Field(10, ge=1, le=25)

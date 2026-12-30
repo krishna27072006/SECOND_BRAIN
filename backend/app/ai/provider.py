@@ -9,6 +9,7 @@ from google.genai import types
 
 from ..config import settings
 from .dialogue import budget
+from .usage import guarded
 
 
 def client():
@@ -27,17 +28,32 @@ async def embed_remote(model, texts, query):
     vectors = []
     prefix = "task: question answering | query: " if query else "title: none | text: "
     async with client() as api:
-        for start in range(0, len(texts), 16):
+        start = 0
+        while start < len(texts):
+            end = start
+            estimate = 0
+            while end < min(len(texts), start + min(16, settings.gemini_embed_rpm)):
+                cost = len((prefix + texts[end]).encode()) + 8
+                if end > start and cost + estimate > settings.gemini_embed_tpm:
+                    break
+                estimate += cost
+                end += 1
             batch = [
                 types.Content(parts=[types.Part.from_text(text=prefix + t)])
-                for t in texts[start : start + 16]
+                for t in texts[start:end]
             ]
             async with asyncio.timeout(35):
-                result = await api.models.embed_content(
-                    model=model,
-                    contents=batch,
-                    config=types.EmbedContentConfig(output_dimensionality=768),
+                result = await guarded(
+                    model,
+                    len(batch),
+                    estimate,
+                    lambda batch=batch: api.models.embed_content(
+                        model=model,
+                        contents=batch,
+                        config=types.EmbedContentConfig(output_dimensionality=768),
+                    ),
                 )
+            start = end
             vectors.extend(item.values for item in result.embeddings)
     return vectors
 
@@ -56,13 +72,24 @@ async def generate(system, payload, schema):
         else None,
     )
     async with client() as api:
-        stream = await api.models.generate_content_stream(
-            model=model, contents=json.dumps(payload, ensure_ascii=False), config=config
+        body = json.dumps(payload, ensure_ascii=False)
+        stream = await guarded(
+            model,
+            1,
+            len(system) + len(body),
+            lambda: api.models.generate_content_stream(
+                model=model, contents=body, config=config
+            ),
         )
         tokens = None
         async for part in stream:
             if part.usage_metadata:
                 tokens = part.usage_metadata.total_token_count
+            if any(
+                c.finish_reason == types.FinishReason.MAX_TOKENS
+                for c in getattr(part, "candidates", []) or []
+            ):
+                raise ValueError("Incomplete Gemini output")
             if part.text:
                 yield part.text
         logging.getLogger("uvicorn.error").info(
