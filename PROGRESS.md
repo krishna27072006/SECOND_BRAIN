@@ -68,3 +68,9 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - All eight production Edge workflows passed in 1.4 minutes, including axe checks, the misspelled deeper follow-up, inline references, expansion, regeneration, cancellation, retry and persistence. ESLint and TypeScript passed after the test updates. Verified file-based retry separately with a disposable account, synthetic VTT, live embedding and a 0:29 link.
 - Updated README.md, TASKS.md and docs/screenshots with five new captures of synthetic data. A real automatic YouTube caption track could not be independently verified. The requested resource retains its original URL, recovered metadata and a missing-caption status.
 - Next action is to verify staged files, credential scan and origin, then publish the phase only if all checks pass.
+
+## 12. Published and verified
+
+- Pushed backend b5bd545, UI 0ac7598 and documentation f9601a4 to origin/main. Fetched the same revision and verified the expected code, tests and screenshots. The staged and committed history scans found zero matches. Both API health checks returned ok and ports 3000, 8001 and 5434 were listening.
+- The completed release passed 54 backend tests and eight Edge workflows. No additional changes to the implementation are pending. Existing limitations include publisher coverage, provider latency and occasional ambiguity in ordinal follow-ups.
+- Next action is manual review. For a video without publisher captions, supply an authorized transcript and retry. Wait for explicit approval before Phase 5.
