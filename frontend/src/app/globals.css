@@ -5,19 +5,23 @@
   --font-mono: var(--font-geist-mono);
 }
 @theme {
-  --color-art: #121c19;
-  --color-canvas: #101112;
-  --color-panel: #17191a;
-  --color-raised: #222526;
-  --color-field: #131516;
-  --color-line: #303435;
-  --color-edge: #454a4b;
-  --color-ink: #f1f4f3;
-  --color-muted: #acb3b1;
-  --color-subtle: #959e9b;
-  --color-accent: #62d5a5;
-  --color-action: #52c798;
-  --color-on-action: #09271c;
+  --color-art: #181c20;
+  --color-canvas: #111315;
+  --color-panel: #1c2024;
+  --color-raised: #22262a;
+  --color-field: #15181b;
+  --color-line: #30353a;
+  --color-edge: #485059;
+  --color-ink: #f3f4f6;
+  --color-muted: #a0a8b2;
+  --color-subtle: #858d97;
+  --color-accent: #b9c5d1;
+  --color-action: #b9c5d1;
+  --color-on-action: #111315;
+  --color-hover: #d5dde5;
+  --color-success: #72c69e;
+  --color-warning: #e8b970;
+  --color-selected: #303942;
   --color-danger: #ffa39b;
   --ease-ui: cubic-bezier(0.2, 0.75, 0.25, 1);
 }
@@ -57,7 +61,7 @@
     outline-offset: 3px;
   }
   ::selection {
-    background: #285744;
+    background: var(--color-edge);
     color: white;
   }
   svg {
@@ -102,7 +106,8 @@
   :is(input, textarea, select):focus {
     outline: none;
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 3px #62d5a51c;
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--color-accent) 14%, transparent);
   }
   :is(input, textarea, select):is(:user-invalid, [aria-invalid="true"]) {
     border-color: var(--color-danger);

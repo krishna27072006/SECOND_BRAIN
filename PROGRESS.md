@@ -221,3 +221,6 @@ Added migration 011, provider/usage, settings, cached embeddings, retrieval, sav
 
 ## Phase 5.1 C — graph refinement
 Migration 012 backfills proven chunk IDs. Graph jobs sample by region and relationship cues, share sentence capacity and support incremental enrichment. Added connected filter, compact force layout and hover focus, removed Dagre. Five graph tests and TypeScript passed. Gemini embeddings returned daily 429. Twelve equal-slot cases in evaluation/paired.py showed no recall@5 change (frozen Gemini 1.0, local 0.9167). No new live Gemini ranking claimed. Next apply Arctic Silver and test production layouts.
+
+## Phase 5.1 D — Arctic Silver and verification
+Updated globals, brand, graph edges and styles, library, buttons and screenshots. Checked production Edge 11/11 with isolated local embeddings and live generation. Restored normal API and removed isolated schema. Final graph geometry and interface 4/4 plus real graph demo 1/1. Backend 82 passed, four live tests skipped following provider daily embedding quota. Ruff, pip check, Alembic 012, ESLint, TypeScript, build passed. Hindi and missing-evidence smoke checks passed. Live graph smoke 6/9 labelled links, all returned links correct. Four low npm advisories. Next scan repository and publish main.

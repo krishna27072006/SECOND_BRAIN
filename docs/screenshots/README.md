@@ -56,3 +56,7 @@ The production Edge workflow uses a disposable account and a synthetic note abou
 [Workspace](graph-workspace.png) · [Evidence inspector](graph-evidence.png) · [Mobile view](graph-mobile.png)
 
 Captured in Edge using a disposable account, test PDF and note, the W3C WAI introduction and its captioned video. The evidence screenshot shows shared PDF and note support for screen readers.
+
+## Arctic Silver
+
+The [dashboard](silver-dashboard.png), [library](silver-library.png), [chat](silver-chat.png), [graph](graph-workspace.png), [evidence inspector](graph-evidence.png) and [mobile graph](graph-mobile.png) show Phase 5.1 using a synthetic review account. Earlier captures document previous designs.

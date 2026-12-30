@@ -7,7 +7,7 @@ const variants = cva(
   {
     variants: {
       variant: {
-        default: "bg-action text-on-action hover:bg-accent",
+        default: "bg-action text-on-action hover:bg-hover",
         ghost: "hover:bg-raised text-muted hover:text-ink",
         outline: "border border-edge hover:bg-raised",
       },

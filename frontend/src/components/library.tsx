@@ -37,8 +37,8 @@ function Status({ item }: { item: Resource }) {
         (item.status === "failed"
           ? "text-danger"
           : processing(item)
-            ? "text-muted"
-            : "text-accent")
+            ? "text-warning"
+            : "text-success")
       }
     >
       {processing(item) ? (

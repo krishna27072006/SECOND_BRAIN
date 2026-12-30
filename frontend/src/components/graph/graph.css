@@ -1,22 +1,22 @@
 .knowledge .react-flow.dark {
-  --xy-background-color: #111413;
-  --xy-controls-button-background-color: #1b201f;
-  --xy-controls-button-color: #e3eae7;
-  --xy-controls-button-background-color-hover: #293330;
-  --xy-controls-button-border-color: #39443e;
-  --xy-attribution-background-color: #17191a;
+  --xy-background-color: var(--color-canvas);
+  --xy-controls-button-background-color: var(--color-panel);
+  --xy-controls-button-color: var(--color-ink);
+  --xy-controls-button-background-color-hover: var(--color-raised);
+  --xy-controls-button-border-color: var(--color-line);
+  --xy-attribution-background-color: var(--color-panel);
 }
 .knowledge .react-flow__attribution a {
-  color: #adbcb6;
+  color: var(--color-muted);
 }
 .knowledge .react-flow__node-default {
   width: 210px;
   height: 82px;
 
-  background: #1a1e1d;
-  color: #f1f4f3;
+  background: var(--color-panel);
+  color: var(--color-ink);
   text-align: left;
-  border: 1px solid #404a46;
+  border: 1px solid var(--color-edge);
   border-radius: 40px;
   padding: 9px 20px;
   display: flex;
@@ -28,17 +28,17 @@
     background-color 0.18s;
 }
 .knowledge .react-flow__node-default:is(:hover, :focus, .chosen) {
-  border-color: #62d5a5;
-  background: #193029;
+  border-color: var(--color-accent);
+  background: var(--color-selected);
 }
 .knowledge .react-flow__node-default.neighbor {
-  border-color: #4c9279;
+  border-color: var(--color-muted);
 }
 .knowledge .react-flow__node-default.quiet:not(:hover, :focus) {
   opacity: 0.65;
 }
 .knowledge .react-flow__handle {
-  background: #609781;
+  background: var(--color-subtle);
   border: none;
 }
 .knowledge .react-flow__controls-button {
@@ -52,7 +52,7 @@
   pointer-events: none;
 }
 .knowledge .react-flow__edge:focus .react-flow__edge-path {
-  stroke: #62d5a5;
+  stroke: var(--color-accent);
 }
 .knowledge .react-flow__controls {
   border-radius: 9px;

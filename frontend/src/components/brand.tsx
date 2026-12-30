@@ -29,13 +29,13 @@ export function Sculpture() {
     >
       <defs>
         <linearGradient id="edge" x2="1" y2=".35">
-          <stop stopColor="#8ce5be" />
-          <stop offset=".38" stopColor="#36ae81" />
-          <stop offset=".72" stopColor="#1c6850" />
-          <stop offset="1" stopColor="#71ccaa" />
+          <stop stopColor="var(--color-ink)" />
+          <stop offset=".38" stopColor="var(--color-accent)" />
+          <stop offset=".72" stopColor="var(--color-edge)" />
+          <stop offset="1" stopColor="var(--color-hover)" />
         </linearGradient>
       </defs>
-      <g stroke="#396752" opacity=".6">
+      <g stroke="var(--color-subtle)" opacity=".6">
         <circle cx="280" cy="240" r="216" strokeDasharray="2 6" />
         <circle cx="280" cy="240" r="178" opacity=".45" />
         {[45, 135, 225, 315].map((a) => (
@@ -63,7 +63,7 @@ export function Sculpture() {
               (45 + 115 * t) +
               ")"
             }
-            fill="#10221c"
+            fill="var(--color-panel)"
             fillOpacity=".83"
             stroke="url(#edge)"
             strokeWidth="1.3"

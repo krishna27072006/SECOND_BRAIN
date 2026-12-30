@@ -1,5 +1,7 @@
 import {
   ReactFlow,
+  BaseEdge,
+  type EdgeProps,
   Background,
   Controls,
   MarkerType,
@@ -43,6 +45,56 @@ export type MapData = {
 export type Picked = { id: string; edge: boolean };
 export const human = (s: string) => s.replaceAll("_", " ").toLowerCase();
 
+// Handles are centered on the top/bottom. Intersect the center line with
+// each capsule so a directed edge stays outside its labels even after drag.
+function NetworkEdge({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  style,
+  markerEnd,
+  label,
+  labelStyle,
+  labelBgStyle,
+  data,
+}: EdgeProps) {
+  const a = Number(data?.a),
+    b = Number(data?.b);
+  const sy = sourceY - (76 + a * 3) / 2,
+    ty = targetY + (76 + b * 3) / 2;
+  const dx = targetX - sourceX,
+    dy = ty - sy;
+  const len = Math.hypot(dx, dy) || 1,
+    x = dx / len,
+    y = dy / len;
+  function radius(boost: number) {
+    const r = (76 + boost * 3) / 2,
+      h = (180 + boost * 7) / 2 - r;
+    return Math.abs(y) * h > Math.abs(x) * r
+      ? r / Math.abs(y)
+      : Math.abs(x) * h + Math.sqrt(Math.max(0, r * r - h * h * y * y));
+  }
+  const start = radius(a),
+    end = radius(b) + 4;
+  const mid = (start + len - end) / 2;
+  return (
+    <BaseEdge
+      id={id}
+      path={`M${sourceX + x * start},${sy + y * start} L${targetX - x * end},${ty - y * end}`}
+      label={label}
+      labelStyle={labelStyle}
+      labelBgStyle={labelBgStyle}
+      labelBgBorderRadius={5}
+      labelX={sourceX + x * mid}
+      labelY={sy + y * mid}
+      style={style}
+      markerEnd={markerEnd}
+    />
+  );
+}
+const edgeTypes = { network: NetworkEdge };
 function arrange(data: MapData) {
   // Relax a deterministic spiral in aspect-corrected units. No animation loop.
   const degree = new Map<string, number>();
@@ -62,7 +114,7 @@ function arrange(data: MapData) {
   for (let step = 0; step < 180; step++) {
     const cooling = Math.max(0, 1 - step / 145);
     for (const p of points) {
-      p.x *= 1 - (mobile ? 0.03 : 0.012) * cooling;
+      p.x *= 1 - (mobile ? 0.047 : 0.028) * cooling;
       p.y *= 1 - 0.015 * cooling;
     }
     for (const e of data.edges) {
@@ -84,7 +136,7 @@ function arrange(data: MapData) {
           dy = q.y - p.y;
         const d = Math.hypot(dx, dy) || 0.001;
         const repel =
-          (Math.max(0, 1.14 - d) * 0.51) / d + (0.018 * cooling) / (d * d);
+          (Math.max(0, 1.14 - d) * 0.51) / d + (0.009 * cooling) / (d * d);
         p.x -= dx * repel;
         p.y -= dy * repel;
         q.x += dx * repel;
@@ -97,12 +149,13 @@ function arrange(data: MapData) {
     const boost = Math.min(4, degree.get(n.id) ?? 0);
     return {
       id: n.id,
-      position: { x: point.x * 230, y: point.y * 142 },
+      position: { x: point.x * 212, y: point.y * 142 },
       style: { width: 180 + boost * 7, height: 76 + boost * 3 },
       targetPosition: Position.Top,
       sourcePosition: Position.Bottom,
       ariaLabel: n.name + " " + n.kind,
       data: {
+        boost,
         label: (
           <div title={n.name}>
             <div className="flex items-center gap-2 text-xs capitalize text-muted mb-1">
@@ -143,13 +196,21 @@ export default function Canvas({
       related.add(e.source);
       related.add(e.target);
     }
-    const color = focus ? "#62d5a5" : "#67736f";
+    const color = focus ? "var(--color-accent)" : "var(--color-subtle)";
     return {
       ...e,
+      type: "network",
+      data: {
+        a: nodes.find((n) => n.id === e.source)?.data.boost ?? 0,
+        b: nodes.find((n) => n.id === e.target)?.data.boost ?? 0,
+      },
       ariaLabel: human(e.kind),
       label: human(e.kind),
-      labelStyle: { fill: focus ? "#88e2bd" : "#d4dad8", fontSize: 13 },
-      labelBgStyle: { fill: "#171b1a" },
+      labelStyle: {
+        fill: focus ? "var(--color-hover)" : "var(--color-ink)",
+        fontSize: 13,
+      },
+      labelBgStyle: { fill: "var(--color-canvas)" },
       labelBgBorderRadius: 5,
       style: {
         stroke: color,
@@ -172,6 +233,7 @@ export default function Canvas({
                 ? "quiet"
                 : "",
       }))}
+      edgeTypes={edgeTypes}
       edges={edges}
       onNodeMouseEnter={(_, n) => setHover(n.id)}
       onNodeMouseLeave={() => setHover(undefined)}
@@ -192,7 +254,7 @@ export default function Canvas({
       className="dark"
       zoomOnDoubleClick={false}
     >
-      <Background gap={22} size={1.3} color="#343939" />
+      <Background gap={22} size={1.3} color="var(--color-line)" />
       <Controls
         showInteractive={false}
         fitViewOptions={{
