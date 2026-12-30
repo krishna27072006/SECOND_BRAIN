@@ -52,3 +52,111 @@ def test_strict_graph():
                 "entities": [],
             }
         )
+
+
+G = "/api/v1/graph"
+D = "/api/v1/documents"
+
+
+def setup_graph(client, monkeypatch):
+    from test_library import fake, register
+
+    from app.ai import embeddings
+
+    register(client)
+    monkeypatch.setattr(embeddings, "embed", fake)
+    return [
+        client.post(
+            D + "/notes", json={"title": title, "body": TEXT + " " + title}
+        ).json()["id"]
+        for title in ("First note", "Second note")
+    ]
+
+
+def test_graph_lifecycle(client, monkeypatch):
+    from test_library import register
+
+    from app.graph import jobs
+
+    assert client.get(G).status_code == 401
+    a, b = setup_graph(client, monkeypatch)
+    assert client.get(G + "?limit=51").status_code == 422
+    assert client.post(G + "/generate").json()["queued"] == 2
+    assert client.post(G + "/generate").json()["queued"] == 0
+    assert jobs.claim()
+    jobs.recover()
+
+    def run():
+        token, spans = jobs.claim()
+        jobs.publish(token, spans, validate(Extraction.model_validate(DATA), spans))
+
+    run()
+    run()
+    assert not jobs.claim()
+    assert client.get(G + "/status").json()["counts"] == {"ready": 2}
+    result = client.get(G + "?relation=USES").json()
+    assert len(result["nodes"]) == 2 and len(result["edges"]) == 1
+    assert client.get(G + "?relation=IS_A").json()["nodes"] == []
+    ident = client.get(G + "?q=ml&kind=concept").json()["nodes"][0]["id"]
+    entity = G + "/entities/" + ident
+    edge = G + "/relationships/" + result["edges"][0]["id"]
+    assert len(client.get(entity + "/connections").json()["nodes"]) == 2
+    assert len(client.get(edge).json()["evidence"]) == 2
+    assert client.get(entity).json()["aliases"] == ["ML"]
+    assert client.get(edge + "?resource=" + a).json()["evidence"][0]["quote"] == TEXT
+    assert client.post(G + "/generate?resource=" + a).json()["queued"] == 0
+    assert (
+        client.post(G + "/generate?resource=" + a + "&rebuild=true").json()["queued"]
+        == 1
+    )
+    run()
+    assert len(client.get(edge).json()["evidence"]) == 2
+    assert client.delete(D + "/" + a).status_code == 204
+    assert len(client.get(edge).json()["evidence"]) == 1
+    client.patch(D + "/" + b, json={"body": "Different text."})
+    assert client.get(G).json()["nodes"] == []
+    client.patch(D + "/" + b, json={"body": TEXT})
+    assert client.post(G + "/generate").json()["queued"] == 1
+    run()
+    ident = client.get(G + "?q=ml").json()["nodes"][0]["id"]
+    register(client)
+    assert not client.get(G).json()["nodes"]
+    assert client.get(G + "/entities/" + ident).status_code == 404
+    assert client.get(G + "?resource=" + b).status_code == 404
+    assert client.post(G + "/generate?resource=" + b).status_code == 404
+
+
+def test_graph_rate_recovery(client, monkeypatch):
+    import asyncio
+
+    from app.graph import jobs
+
+    a, b = setup_graph(client, monkeypatch)
+    client.post(G + "/generate")
+    calls = []
+
+    async def busy(spans):
+        calls.append(True)
+        if len(calls) == 1:
+            exc = RuntimeError()
+            exc.code = 429
+            raise exc
+        return {}, {}
+
+    async def skip(t):
+        assert t == 60
+
+    monkeypatch.setattr(jobs, "extract", busy)
+    with monkeypatch.context() as patch:
+        patch.setattr(jobs.asyncio, "sleep", skip)
+        asyncio.run(jobs.process(jobs.claim()))
+    assert len(calls) == 2
+
+    async def invalid(spans):
+        raise ValueError("secret")
+
+    monkeypatch.setattr(jobs, "extract", invalid)
+    asyncio.run(jobs.process(jobs.claim()))
+    assert client.get(G + "/status").json()["counts"] == {"empty": 1, "failed": 1}
+    assert all(client.get(D + "/" + i).json()["status"] == "completed" for i in (a, b))
+    assert client.post(G + "/generate").json()["queued"] == 1

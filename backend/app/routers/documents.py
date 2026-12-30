@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 
 from ..config import settings
 from ..dependencies import DB, CurrentUser, limiter
+from ..graph.jobs import prune, serialize
 from ..ingestion import ACTIVE, process
 from ..models import Chunk, Document, Workspace
 from ..schemas import Detail, Edit, Link, Metadata, Note, Preview, Resource, RetryInput
@@ -198,10 +199,14 @@ def edit(
             raise HTTPException(422, "Only notes have editable text.")
         if doc.status in ACTIVE:
             raise HTTPException(409, "Wait for processing to finish.")
+        serialize(db, doc.workspace_id)
+        doc.graph_status = "idle"
+        doc.graph_error = None
         doc.summary = None
         doc.body = data.body
         doc.content_hash = sha256(doc.body.encode()).hexdigest()
         db.execute(delete(Chunk).where(Chunk.document_id == doc.id))
+        prune(db, doc.workspace_id)
         doc.chunk_count = 0
         doc.status = "pending"
         doc.error = None
@@ -263,8 +268,10 @@ def remove(document_id: UUID, user: CurrentUser, db: DB):
     doc = find(user, db, document_id, True)
     if doc.status in ACTIVE:
         raise HTTPException(409, "Wait for processing to finish.")
+    serialize(db, doc.workspace_id)
     db.delete(doc)
     db.flush()
+    prune(db, doc.workspace_id)
     if doc.source_type == "pdf":
         storage.location(doc.workspace_id, doc.id).unlink(missing_ok=True)
     db.commit()

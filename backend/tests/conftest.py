@@ -19,6 +19,7 @@ def client(monkeypatch, tmp_path):
 
     monkeypatch.setattr(settings, "storage_dir", tmp_path)
     monkeypatch.setattr(settings, "supadata_request_limit", 0)
+    monkeypatch.setattr(settings, "graph_auto", False)
     limiter.reset()
     with engine.connect() as conn:
         transaction = conn.begin()

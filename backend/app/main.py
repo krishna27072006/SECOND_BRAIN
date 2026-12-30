@@ -1,6 +1,7 @@
+import asyncio
 import json
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -12,13 +13,24 @@ from starlette.concurrency import run_in_threadpool
 from . import ingestion
 from .config import settings
 from .dependencies import DB, limiter
-from .routers import auth, chat, documents, insights, workspaces
+from .graph import jobs
+from .routers import auth, chat, documents, graph, insights, workspaces
 
 
 @asynccontextmanager
 async def lifespan(app):
     await run_in_threadpool(ingestion.recover)
-    yield
+    if app.dependency_overrides:
+        yield
+        return
+    await run_in_threadpool(jobs.recover)
+    task = asyncio.create_task(jobs.worker())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 app = FastAPI(title="SecondBrain", lifespan=lifespan)
@@ -29,6 +41,7 @@ for router in (
     documents.router,
     chat.router,
     insights.router,
+    graph.router,
 ):
     app.include_router(router, prefix="/api/v1")
 

@@ -267,6 +267,12 @@ def process(document_id: UUID):
                         "Ready for AI chat", len(pieces), len(pieces)
                     ),
                 }
+            current.graph_status = (
+                "queued"
+                if settings.graph_auto and settings.gemini_api_key.get_secret_value()
+                else "idle"
+            )
+            current.graph_error = None
             current.status = "completed"
             current.chunk_count = len(pieces)
             current.error = None

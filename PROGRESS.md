@@ -179,3 +179,9 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Verified clean 4.3 baseline ab1d7f0, reviewed project graph requirements, docs, auth, ingestion and citation paths. Added models, migration 010, settings, graph/extract.py and test_graph.py. Composite foreign keys bind workspace, document, chunk and graph facts. Literal entity mentions and directed predicates must occur in server-owned spans. Acronyms require written context.
 - Applied 010, Alembic check and Ruff passed. Targeted extraction test passed including unsupported relation rejection and alias ambiguity. Semantic validation is conservative and cannot prove entailment.
 - Next action is B, durable background claims, evidence replacement and scoped APIs.
+
+## B · Generation and APIs
+
+- Added graph/jobs.py, routers/graph.py, lifecycle hooks, settings examples and tests. A single worker claims queued documents. Manual generation and explicit rebuilds accept bounded batches. Retry/recovery preserve existing evidence until atomic replacement. Note edits and deletion prune unsupported facts. Scoped filters, search, neighborhood, detail and status APIs are paginated.
+- Three targeted PostgreSQL tests passed including shared-source deletion, cross-workspace requests, retry and interrupted claim recovery. Ruff passed. Old documents remain idle. No live graph requests yet.
+- Next action is C, build React Flow and Dagre UI, verify it with a disposable four-resource workspace.

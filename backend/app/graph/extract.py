@@ -186,6 +186,10 @@ def validate(result, spans):
         if fact.kind in ("RELATED_TO", "COMPARES_WITH") and a > b:
             a, b = b, a
         links[a, b, fact.kind, fact.passage] = True
+    for (identity, i), (name, mention) in nodes.items():
+        for alias, full in aliases.items():
+            if key(full) == identity[0] and contains(spans[i][1], alias):
+                nodes[identity, i] = (name, alias)
     return nodes, links
 
 
