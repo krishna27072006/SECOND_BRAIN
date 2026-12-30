@@ -162,6 +162,7 @@ def coverage(db, workspace, ids):
             Document.source_url,
             Document.source_type,
             Chunk.seconds,
+            Chunk.cue_times,
             func.left(Chunk.content, case(sizes, value=Chunk.id)),
         )
         .join(Document)
@@ -181,9 +182,10 @@ def coverage(db, workspace, ids):
             source_url=url,
             source_type=kind,
             seconds=seconds,
+            cue_times=times,
             content=text,
         )
-        for key, doc, title, page, url, kind, seconds, text in data
+        for key, doc, title, page, url, kind, seconds, times, text in data
     ]
 
 
@@ -233,6 +235,7 @@ def retrieve(
             Document.source_url,
             Document.source_type,
             Chunk.seconds,
+            Chunk.cue_times,
             Chunk.content,
         )
         .join(Document)
@@ -251,8 +254,9 @@ def retrieve(
             source_url=url,
             source_type=kind,
             seconds=seconds,
+            cue_times=times,
             content=content[:limit],
         )
-        for key, doc, title, page, url, kind, seconds, content in data
+        for key, doc, title, page, url, kind, seconds, times, content in data
     }
     return [passages[key] for key in best if key in passages]

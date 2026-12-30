@@ -74,6 +74,7 @@ def excerpts(hits):
         text = normalize(hit.content)
         if injection.search(text) or injection.search(hit.content):
             continue
+        original_length = len(text)
         index = 0
         while text:
             end = min(420, len(text))
@@ -84,7 +85,15 @@ def excerpts(hits):
                 if boundary >= 0:
                     end = boundary + 1
             index += 1
-            result[f"S{i}.{index}"] = (hit, text[:end].strip())
+            location = hit
+            if hit.cue_times:
+                offset = original_length - len(text)
+                start = next(
+                    (t[1] for t in reversed(hit.cue_times) if t[0] <= offset),
+                    hit.seconds,
+                )
+                location = hit.model_copy(update={"seconds": int(start)})
+            result[f"S{i}.{index}"] = (location, text[:end].strip())
             text = text[end:].strip()
     return result
 

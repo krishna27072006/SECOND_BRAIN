@@ -18,6 +18,48 @@ import {
   type Detail,
 } from "@/lib/documents";
 
+function VideoProgress({ item }: { item: Resource }) {
+  const job = item.progress;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!processing(item)) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [item]);
+  if (!job || item.status === "failed") return null;
+  const elapsed = processing(item)
+    ? Math.max(0, Math.floor(now / 1000 - job.started_at))
+    : Math.round(job.elapsed);
+  return (
+    <section className="my-4 p-4 bg-field rounded-xl border">
+      <div className="flex items-center justify-between gap-2">
+        <span role="status" className="font-medium text-accent">
+          {job.stage}
+        </span>
+        <span className="text-muted text-xs tabular-nums">
+          {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
+        </span>
+      </div>
+      {processing(item) && (
+        <>
+          <progress
+            aria-label="Video processing"
+            className="w-full h-1.5 my-3 accent-accent"
+            max={job.total ?? 1}
+            value={job.total ? job.processed : undefined}
+          />
+          <div className="text-xs text-muted">
+            {job.total
+              ? job.processed + " of " + job.total + " chunks processed. "
+              : ""}
+            You can leave this page while processing continues.
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 type Props = {
   item?: Resource;
   initial: string;
@@ -196,6 +238,7 @@ export default function ResourceDialog({
               </span>
             ))}
           </div>
+          {kind === "youtube" && <VideoProgress item={item} />}
           {detail?.source_info?.thumbnail && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -223,7 +266,8 @@ export default function ResourceDialog({
                     detail.source_info.language +
                     (detail.source_info.mixed_script ? " (mixed script)" : ""),
                 detail.source_info.caption_type &&
-                  detail.source_info.caption_type + " caption type",
+                  detail.source_info.caption_type !== "unknown" &&
+                  detail.source_info.caption_type + " captions",
                 detail.source_info.segment_count &&
                   detail.source_info.segment_count + " segments",
               ]

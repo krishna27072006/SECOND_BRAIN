@@ -402,3 +402,48 @@ def test_publisher_language(monkeypatch):
     meta, cues = video.transcript(WATCH, None, "https://example.org/page", {})
     assert meta["language"] == "hi" and meta["caption_type"] == "automatic"
     assert cues == [(12, "Test")]
+
+
+def test_cached_video_progress(reader, monkeypatch):
+    from app.ai import answers
+    from app.schemas import Passage
+
+    calls = []
+
+    def captions(*args):
+        calls.append(1)
+        return (
+            "WEBVTT\n\n00:00:00.000 --> 00:00:08.500\n"
+            + "Concept " * 42
+            + ".\n\n00:00:11.000 --> 00:00:20.000\n"
+            + "Another idea " * 15
+        )
+
+    monkeypatch.setattr(video, "captions", captions)
+    with monkeypatch.context() as scoped:
+
+        def offline(*args):
+            raise TimeoutError
+
+        scoped.setattr(embeddings, "embed", offline)
+        path = add(
+            reader, WATCH, "youtube", captions_url="https://example.org/captions.vtt"
+        )
+    failed = reader.get(path).json()
+    assert failed["progress"]["stage"] == "Failed"
+    assert reader.post(path + "/retry").status_code == 202
+    done = reader.get(path).json()
+    assert len(calls) == 1 and done["status"] == "completed"
+    assert done["progress"]["processed"] == done["chunk_count"]
+    assert "Generating embeddings" in done["progress"]["timings"]
+    assert reader.post(path + "/retry").status_code == 409
+    hit = Passage(
+        chunk_id=uuid4(),
+        document_id=uuid4(),
+        title="Demo",
+        page=None,
+        content=done["preview"][0]["content"],
+        seconds=0,
+        cue_times=[[0, 0, 8.5], [338, 11, 9]],
+    )
+    assert answers.excerpts([hit])["S1.2"][0].seconds == 11

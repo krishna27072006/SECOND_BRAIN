@@ -236,6 +236,8 @@ def retry(
             **doc.source_info,
             "preferred_language": data.preferred_language,
         }
+    if doc.source_type == "youtube":
+        doc.source_info = {k: v for k, v in doc.source_info.items() if k != "progress"}
     doc.status = "pending"
     doc.error = None
     save(db)

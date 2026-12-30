@@ -8,6 +8,13 @@ export type Resource = {
   status: "pending" | "processing" | "completed" | "failed";
   error: string | null;
   chunk_count: number;
+  progress?: {
+    stage: string;
+    started_at: number;
+    elapsed: number;
+    processed: number;
+    total?: number;
+  };
 };
 export type Detail = Resource & {
   body: string | null;

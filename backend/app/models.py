@@ -85,8 +85,13 @@ class Document(Record, Base):
         UniqueConstraint("workspace_id", "source_url", name="uq_resource_url"),
     )
 
+    @property
+    def progress(self):
+        return (self.source_info or {}).get("progress")
+
 
 class Chunk(Record, Base):
+    cue_times: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
     __tablename__ = "document_chunks"
     document_id: Mapped[UUID] = mapped_column(
         ForeignKey("documents.id", ondelete="CASCADE")

@@ -186,7 +186,7 @@ def transcript(url, manual, provided, info, stage=lambda name: None):
     stage("Preparing transcript chunks")
     cues = parse(manual, meta, key)
     meta["_raw"] = manual
-    return meta, grouped(cues)
+    return meta, grouped(cues, meta.setdefault("_offsets", []))
 
 
 GITHUB = "https://api.github.com/repos/3b1b/captions/contents/"

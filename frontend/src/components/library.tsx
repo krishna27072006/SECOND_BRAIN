@@ -406,7 +406,15 @@ export default function Library({ compact = false }: { compact?: boolean }) {
                         {item.title}
                       </span>
                       <span className="block truncate mt-1 text-xs text-muted">
-                        {names[item.source_type]}
+                        {processing(item) && item.progress
+                          ? item.progress.stage +
+                            (item.progress.total
+                              ? " · " +
+                                item.progress.processed +
+                                "/" +
+                                item.progress.total
+                              : "")
+                          : names[item.source_type]}
                         <span className="md:hidden"> · {date}</span>
                         {item.tags.map((t) => (
                           <span key={t} className="ml-2">

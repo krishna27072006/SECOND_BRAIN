@@ -101,6 +101,7 @@ class Edit(BaseModel):
 
 
 class Resource(Metadata):
+    progress: dict | None = Field(None, exclude_if=lambda v: v is None)
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     workspace_id: UUID
@@ -153,6 +154,7 @@ class SourceLocation(BaseModel):
 
 
 class Passage(SourceLocation):
+    cue_times: list | None = Field(None, exclude=True)
     content: str
 
 

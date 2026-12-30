@@ -14,6 +14,7 @@ from .config import settings
 from .database import engine
 from .models import Chunk, Document
 from .reembed import ensure_compatible, lock_writes
+from .services.progress import Progress
 from .services.public_web import ImportProblem, article
 from .services.storage import location, pdf_lock
 from .services.video import metadata, transcript
@@ -61,14 +62,28 @@ def pages(document):
             yield page.number + 1, page.get_text(sort=True)
 
 
-def extract(document, segments=None):
+def extract(document, segments=None, offsets=None, stored=None):
     pieces = []
     length = 0
-    for page, text in pages(document) if segments is None else segments:
+    for i, (page, text) in enumerate(pages(document) if segments is None else segments):
         length += len(text)
         if length > 1_000_000:
             raise ExtractionError("Too much text. Try a shorter resource.")
+        cursor = 0
         for content in split(text):
+            if stored is not None:
+                times = offsets[i] if offsets else []
+                if times:
+                    start = unicodedata.normalize("NFC", text).find(content, cursor)
+                    start = max(start, 0)
+                    cursor = start + 1
+                    page = int(next(t[1] for t in reversed(times) if t[0] <= start))
+                    times = [
+                        [max(0, pos - start), t, d]
+                        for pos, t, d in times
+                        if pos < start + len(content)
+                    ]
+                stored.append(times or None)
             pieces.append((page, content))
             if len(pieces) > 500:
                 raise ExtractionError("Too many chunks. Split the resource.")
@@ -88,6 +103,8 @@ def process(document_id: UUID):
         )
     if doc is None:
         return
+    progress = Progress(sessions, document_id) if doc.source_type == "youtube" else None
+    stored = []
     message = "Could not read the source. Check the original and retry."
     try:
         if doc.source_url:
@@ -95,9 +112,13 @@ def process(document_id: UUID):
             if doc.source_type == "website":
                 title, meta, segments = article(doc.source_url)
             else:
+                progress("Fetching video information")
                 title = ""
                 try:
-                    title, details = metadata(doc.source_url)
+                    if info.get("cached") and doc.body:
+                        title, details = info.get("video_title", ""), {}
+                    else:
+                        title, details = metadata(doc.source_url)
                 except ImportProblem:
                     if not doc.body and not info.get("captions_url"):
                         raise
@@ -110,11 +131,12 @@ def process(document_id: UUID):
                         current.source_info = info
                         if title and info.get("auto_title"):
                             current.title = title
+                progress("Detecting available captions")
                 meta, segments = transcript(
-                    doc.source_url, doc.body, info.get("captions_url"), info
+                    doc.source_url, doc.body, info.get("captions_url"), info, progress
                 )
             raw = meta.pop("_raw", None)
-            pieces = extract(doc, segments)
+            pieces = extract(doc, segments, meta.pop("_offsets", None), stored)
             digest = sha256(
                 " ".join(" ".join(t.split()) for _, t in segments).encode()
             ).hexdigest()
@@ -128,13 +150,25 @@ def process(document_id: UUID):
                 current.content_hash = digest
                 if title and info.get("auto_title"):
                     current.title = " ".join(title.split())[:200] or current.title
-                current.source_info = {**info, **meta}
+                current.source_info = {**current.source_info, **meta}
         else:
             pieces = extract(doc)
         message = (
             "Embedding failed. Check the model configuration or connection and retry."
         )
-        model, vectors = embeddings.embed([content for _, content in pieces])
+        texts = [content for _, content in pieces]
+        if progress:
+            vectors = []
+            model, dim = embeddings.profile()
+            for start in range(0, len(texts), 16):
+                progress("Generating embeddings", start, len(texts))
+                batch_model, batch = embeddings.embed(texts[start : start + 16])
+                if model != batch_model or any(len(v) != dim for v in batch):
+                    raise ValueError("Embedding profile changed")
+                vectors.extend(batch)
+            progress("Finalizing resource", len(vectors), len(texts))
+        else:
+            model, vectors = embeddings.embed(texts)
         message = "Could not save chunks. Please retry."
         with sessions.begin() as db:
             current = db.get(Document, document_id, with_for_update=True)
@@ -152,6 +186,7 @@ def process(document_id: UUID):
                     Chunk(
                         document_id=document_id,
                         position=position,
+                        cue_times=stored[position] if stored else None,
                         page=page if doc.source_type == "pdf" else None,
                         seconds=page if doc.source_type == "youtube" else None,
                         content=content,
@@ -159,6 +194,14 @@ def process(document_id: UUID):
                         embedding=vector,
                     )
                 )
+            if progress:
+                db.flush()
+                current.source_info = {
+                    **current.source_info,
+                    "progress": progress.snapshot(
+                        "Ready for AI chat", len(pieces), len(pieces)
+                    ),
+                }
             current.status = "completed"
             current.chunk_count = len(pieces)
             current.error = None
@@ -173,8 +216,15 @@ def process(document_id: UUID):
             "Ingestion failed for %s (%s)", document_id, type(exc).__name__
         )
     with sessions.begin() as db:
-        db.execute(
-            update(Document)
-            .where(Document.id == document_id, Document.status == "processing")
-            .values(status="failed", error=message)
-        )
+        failed = db.get(Document, document_id, with_for_update=True)
+        if failed and failed.status == "processing":
+            if progress:
+                last = failed.progress or {}
+                failed.source_info = {
+                    **failed.source_info,
+                    "progress": progress.snapshot(
+                        "Failed", last.get("processed", 0), last.get("total")
+                    ),
+                }
+            failed.status = "failed"
+            failed.error = message

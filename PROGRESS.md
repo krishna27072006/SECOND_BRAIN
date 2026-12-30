@@ -88,3 +88,9 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Added backend/app/services/captions.py, changed video.py, ingestion, schemas, request limits, document routes and requirements. Updated frontend sources, resource dialog and types. Supports preferred language then English, Hindi and remaining tracks, local detection for untagged material, multilingual exported JSON and raw caption retention. Added ID-checked podcast listings.
 - Source tests passed 19 with one opt-in test deferred. TypeScript passed. Fixed Ruff findings. Real Hindi auto-generated captions yielded 284 cues and English 286, each grouped into 47 passages. Fetch and parse measured 1.67 and 1.30 seconds respectively. Invalid negative duration in each was treated as unknown. An alternate podcast produced 371 timed entries. Neither requested video has a supported automatic match.
 - Next action is checkpoint B, persisting stage timing and measured embedding progress, verifying cache retries and long input processing.
+
+## B · Processing and recovery
+
+- Added migration 008, progress service and changes to models, ingestion, captions, retrieval, answers, document routes and schemas. Updated library, resource dialog and document types. Saved cue offsets locate the start of cited excerpts. Video jobs commit stages and batch counts and cache source material for retries. Stages record elapsed time separately.
+- Applied revision 008 and passed Alembic check. Source suite passed 20 tests with one opt-in test deferred, including retry without a second download. Ruff, TypeScript and ESLint passed. The browser refresh and full duration measurements remain for D.
+- A local ignore rule appeared during work. Keep private exports out of Git. Next action is C, refining educational retrieval, generation and citation layout.
