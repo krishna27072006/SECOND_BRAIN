@@ -163,7 +163,7 @@ def parse(text, info, key=None):
 def grouped(cues, offsets=None):
     # Keep short videos granular. For podcasts, increase the target interval
     # and split on sentence boundaries while bounding the size of each group.
-    interval = 25 if len(cues) < 600 else 60
+    interval = 90 if len(cues) > 1200 else 25 if len(cues) < 600 else 60
     groups = []
     if offsets is None:
         offsets = []
@@ -176,7 +176,7 @@ def grouped(cues, offsets=None):
         start, prev = groups[-1]
         span = cue.start - start
         if (
-            len(prev) + len(text) > 1500
+            len(prev) + len(text) > (2200 if len(cues) > 1200 else 1500)
             or span >= interval
             or (span >= interval * 0.8 and prev.endswith((".", "?", "!", "।")))
         ):

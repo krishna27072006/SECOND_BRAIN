@@ -379,7 +379,14 @@ def test_multilingual_export_and_grouping():
     info = {}
     parse(json.dumps({"tracks": tracks[:2]}), info)
     assert info["language"] == "hi"
-    assert 100 < len(grouped(parse(json.dumps(rows), {}))) < 250
+    offsets = []
+    groups = grouped(parse(json.dumps(rows), {}), offsets)
+    # 41 cues at 2.2-second intervals fit inside each 90-second window.
+    assert len(groups) == 93
+    assert [cue[1] for group in offsets for cue in group] == [
+        row["start"] for row in rows
+    ]
+    assert sum(text.count("test content") for _, text in groups) == len(rows)
     for payload in ["[]", '{"tracks":[]}', json.dumps([{"text": "bad", "start": -1}])]:
         with pytest.raises(web.ImportProblem):
             parse(payload, {})
@@ -447,3 +454,39 @@ def test_cached_video_progress(reader, monkeypatch):
         cue_times=[[0, 0, 8.5], [338, 11, 9]],
     )
     assert answers.excerpts([hit])["S1.2"][0].seconds == 11
+
+
+def test_interrupted_batch_resume(reader, monkeypatch):
+    from app import ingestion
+
+    batches = []
+    original = embeddings.embed
+
+    def interrupt(texts, query=False):
+        batches.append(len(texts))
+        if len(batches) == 2:
+            raise TimeoutError()
+        return original(texts, query=query)
+
+    monkeypatch.setattr(embeddings, "embed", interrupt)
+    path = add(
+        reader,
+        WATCH,
+        "youtube",
+        transcript="\n".join(f"{i}:00 Lesson {i}" for i in range(36)),
+    )
+    result = reader.get(path).json()
+    assert result["status"] == "failed"
+    assert result["progress"]["processed"] == 16
+    assert (
+        reader.post(
+            "/api/v1/search",
+            json={"question": "Lesson", "document_ids": [result["id"]]},
+        ).status_code
+        == 404
+    )
+    assert reader.post(path + "/retry").status_code == 202
+    assert reader.get(path).json()["chunk_count"] == 36
+    assert batches == [16, 16, 16, 4]
+    ingestion.process(result["id"])
+    assert len(batches) == 4

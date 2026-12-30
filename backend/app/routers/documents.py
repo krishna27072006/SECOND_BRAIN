@@ -226,6 +226,7 @@ def retry(
     if data and (data.transcript or data.captions_url):
         if doc.source_type != "youtube":
             raise HTTPException(422, "Transcripts require a video.")
+        db.execute(delete(Chunk).where(Chunk.document_id == doc.id))
         doc.body = data.transcript
         doc.source_info = {
             "auto_title": doc.source_info.get("auto_title", False),

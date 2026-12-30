@@ -1,11 +1,12 @@
 import logging
 import re
+import time
 import unicodedata
 from hashlib import sha256
 from uuid import UUID
 
 import pymupdf
-from sqlalchemy import delete, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
@@ -92,6 +93,64 @@ def extract(document, segments=None, offsets=None, stored=None):
     return pieces
 
 
+def video_batches(doc, pieces, stored, progress):
+    # Incomplete documents are excluded from every retrieval query. Only
+    # reuse a contiguous prefix from this exact document, model and timing.
+    model, dim = embeddings.profile()
+    with sessions.begin() as db:
+        saved = db.scalars(
+            select(Chunk).where(Chunk.document_id == doc.id).order_by(Chunk.position)
+        ).all()
+        offset = len(saved)
+        if offset > len(pieces) or any(
+            c.position != i
+            or (c.seconds, c.content) != pieces[i]
+            or c.cue_times != stored[i]
+            or c.embedding_model != model
+            or len(c.embedding) != dim
+            for i, c in enumerate(saved)
+        ):
+            db.execute(delete(Chunk).where(Chunk.document_id == doc.id))
+            offset = 0
+    for start in range(offset, len(pieces), 16):
+        texts = [t for _, t in pieces[start : start + 16]]
+        progress("Generating embeddings", start, len(pieces))
+        try:
+            name, batch = embeddings.embed(texts)
+        except Exception as exc:
+            if getattr(exc, "code", None) != 429 or "perday" in str(exc).lower():
+                raise
+            progress("Rate limited · retrying in one minute", start, len(pieces))
+            time.sleep(62)
+            name, batch = embeddings.embed(texts)
+        if (
+            model != name
+            or len(batch) != len(texts)
+            or any(len(v) != dim for v in batch)
+        ):
+            raise ValueError("Embedding profile changed")
+        with sessions.begin() as db:
+            current = db.get(Document, doc.id, with_for_update=True)
+            if not current or current.status != "processing":
+                raise RuntimeError("Job ended")
+            lock_writes(db)
+            ensure_compatible(db)
+            for i, vector in enumerate(batch, start):
+                seconds, content = pieces[i]
+                db.add(
+                    Chunk(
+                        document_id=doc.id,
+                        position=i,
+                        cue_times=stored[i],
+                        seconds=seconds,
+                        content=content,
+                        embedding_model=model,
+                        embedding=vector,
+                    )
+                )
+    progress("Finalizing resource", len(pieces), len(pieces))
+
+
 def process(document_id: UUID):
     # Claim exactly once. Do not hold a connection while extracting or calling AI.
     with sessions.begin() as db:
@@ -158,15 +217,7 @@ def process(document_id: UUID):
         )
         texts = [content for _, content in pieces]
         if progress:
-            vectors = []
-            model, dim = embeddings.profile()
-            for start in range(0, len(texts), 16):
-                progress("Generating embeddings", start, len(texts))
-                batch_model, batch = embeddings.embed(texts[start : start + 16])
-                if model != batch_model or any(len(v) != dim for v in batch):
-                    raise ValueError("Embedding profile changed")
-                vectors.extend(batch)
-            progress("Finalizing resource", len(vectors), len(texts))
+            video_batches(doc, pieces, stored, progress)
         else:
             model, vectors = embeddings.embed(texts)
         message = "Could not save chunks. Please retry."
@@ -176,24 +227,27 @@ def process(document_id: UUID):
                 return
             lock_writes(db)
             ensure_compatible(db)
-            if any((model, len(vector)) != embeddings.profile() for vector in vectors):
-                raise ValueError("Unexpected embedding profile")
-            db.execute(delete(Chunk).where(Chunk.document_id == document_id))
-            for position, ((page, content), vector) in enumerate(
-                zip(pieces, vectors, strict=True)
-            ):
-                db.add(
-                    Chunk(
-                        document_id=document_id,
-                        position=position,
-                        cue_times=stored[position] if stored else None,
-                        page=page if doc.source_type == "pdf" else None,
-                        seconds=page if doc.source_type == "youtube" else None,
-                        content=content,
-                        embedding_model=model,
-                        embedding=vector,
+            if not progress:
+                if any(
+                    (model, len(vector)) != embeddings.profile() for vector in vectors
+                ):
+                    raise ValueError("Unexpected embedding profile")
+                db.execute(delete(Chunk).where(Chunk.document_id == document_id))
+                for position, ((page, content), vector) in enumerate(
+                    zip(pieces, vectors, strict=True)
+                ):
+                    db.add(
+                        Chunk(
+                            document_id=document_id,
+                            position=position,
+                            cue_times=stored[position] if stored else None,
+                            page=page if doc.source_type == "pdf" else None,
+                            seconds=page if doc.source_type == "youtube" else None,
+                            content=content,
+                            embedding_model=model,
+                            embedding=vector,
+                        )
                     )
-                )
             if progress:
                 db.flush()
                 current.source_info = {
@@ -212,6 +266,10 @@ def process(document_id: UUID):
     except (ImportProblem, ExtractionError) as exc:
         message = str(exc)
     except Exception as exc:  # noqa: BLE001 - provider errors must not expose document text or credentials
+        if getattr(exc, "code", None) == 429:
+            message = "Gemini quota reached. Retry later to resume from saved batches."
+        elif "timeout" in type(exc).__name__.lower():
+            message = "Embedding timed out. Retry to resume from saved batches."
         logging.getLogger(__name__).warning(
             "Ingestion failed for %s (%s)", document_id, type(exc).__name__
         )
