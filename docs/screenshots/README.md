@@ -50,3 +50,9 @@ The production Edge workflow uses a disposable account and a synthetic note abou
 
 - [Import after refresh](processing.png) shows a public podcast during embedding. The job later stopped after 96 chunks.
 - [Comparison](education-comparison.png) and [educational follow-up](education-deeper.png) show Gemini answers over a test note in a disposable workspace. Both use compact citations with a single expandable source.
+
+## Phase 5
+
+[Workspace](graph-workspace.png) · [Evidence inspector](graph-evidence.png) · [Mobile view](graph-mobile.png)
+
+Captured in Edge using a disposable account, test PDF and note, the W3C WAI introduction and its captioned video. The evidence screenshot shows shared PDF and note support for screen readers.

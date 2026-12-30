@@ -1,6 +1,6 @@
 # SecondBrain progress
 
-**Current milestone** — Phase 4.3 verified with three automatic imports. Phase 5 awaits approval.
+**Current milestone** — Phase 5 implemented. Manual graph review is next. Later phases require explicit approval.
 
 ## Phase 2 · Knowledge library
 
@@ -111,3 +111,12 @@ Use the API and web launch commands in [README](README.md) with the existing con
 - [x] Import the three requested URLs with no supplied transcripts. Verify duplicates, summaries, cross-language answers and timestamp citations.
 - [x] Exercise malformed captions, timeouts, absent credentials, exhausted allowance, cache recovery and workspace boundaries. Empty caption responses are simulated.
 - [x] Verify mobile Tactiq and original-video links, paste, retry, upload and untimed notices. Keep Phase 5 pending approval.
+
+## Phase 5 · Knowledge graph and graph-enhanced retrieval
+
+- [x] Migrate evidence-backed entities and relations, validate structured extraction and resolve context-supported aliases.
+- [x] Add scoped graph, status, search, evidence and neighborhood endpoints. Verify job recovery, retries, shared evidence, deletion and note edits.
+- [x] Add React Flow, Dagre layout, filtering, source previews and responsive inspector.
+- [x] Integrate optional one-hop retrieval and citation-based indication. Preserve the original 12-case comparison and publish the separate six-fact diagnostic.
+- [x] Verify a live PDF, note, WAI website and video graph. Defer optional 3D until Phase 8.
+- Await manual review. No follow-on phase has been started.

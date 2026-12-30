@@ -2,7 +2,7 @@
 
 SecondBrain is a personal knowledge library for asking questions across PDFs, notes, websites and YouTube transcripts. Its goal is to make generated answers easy to check. Open a source card to read the supporting quote, see the surrounding passage and open the cited page, article or video segment.
 
-**Phase 4.3** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
+**Phase 5** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
 
 ![Three-way comparison and grouped references](docs/screenshots/comparison.png)
 
@@ -11,6 +11,7 @@ SecondBrain is a personal knowledge library for asking questions across PDFs, no
 - **Private workspace** with registration, sign-in, expiring HttpOnly sessions, profile and server-side authorization.
 - **Knowledge library** with PDF uploads, editable notes, public articles, video transcripts, tags, filters, title search, duplicate detection, previews and ingestion retries.
 - **Resource previews** with cached Gemini summaries, key concepts, takeaways and related sources from the same workspace.
+- **Knowledge Graph** with a searchable React Flow map, source-backed connections, one-hop exploration and optional chat expansion.
 - **AI Chat** with library-wide or document-specific questions, streamed Markdown, adaptive comparisons and notes, highlighted code, KaTeX math, copy, stop, regeneration of the latest response, follow-ups, inline citations and grouped passage previews and an insufficient-evidence response.
 - **Conversation history** with automatic saving, renaming and deletion. Desktop and mobile layouts share charcoal and emerald controls, keyboard navigation and reduced-motion support.
 
@@ -79,6 +80,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 | JWT_SECRET, SESSION_MINUTES | At least 32 characters for signing. Sessions default to 60 minutes. Rotation invalidates all sessions. |
 | APP_ORIGIN, COOKIE_SECURE | Exact browser origin http://localhost:3000 for local HTTP. Enable secure cookies for HTTPS. |
 | API_ORIGIN | Next.js server environment at build and runtime. Default http://127.0.0.1:8000. The verified setup uses 8001. |
+| GRAPH_AUTO, GRAPH_CHUNKS, GRAPH_BATCH | Automatic generation for new resources (true), sampled chunks per resource (6, range 1–12), manual queue batch (10, range 1–25). |
 | SUPADATA_API_KEY, SUPADATA_REQUEST_LIMIT | Optional server key. Default 90 initial native requests per rolling 31 days across the installation. Use 0 to disable. |
 | GEMINI_API_KEY, GEMINI_CHAT_MODEL | Server-only key and configurable generation model, default gemini-3.1-flash-lite. Check [provider pricing](https://ai.google.dev/gemini-api/docs/pricing) before running live tests. |
 | EMBEDDING_PROVIDER, GEMINI_EMBEDDING_MODEL | Default gemini with gemini-embedding-2 at 768 dimensions. See [embedding guidance](https://ai.google.dev/gemini-api/docs/embeddings). |
@@ -94,7 +96,7 @@ python -m venv .venv
 .venv/Scripts/python -m uvicorn app.main:app --port 8001 --no-proxy-headers
 ```
 
-Migration 004 adds full-text indexing and conversation storage. Apply through 009 for caption request accounting, retry protection, external source metadata, timestamps, summaries and workspace URL uniqueness. Existing embeddings remain compatible. Use one API worker. Restart it after changing the root .env.
+Migration 004 adds full-text indexing and conversation storage. Apply through 010 for graph storage, caption request accounting, retry protection, external source metadata, timestamps, summaries and workspace URL uniqueness. Existing embeddings remain compatible. Use one API worker. Restart it after changing the root .env.
 
 ### 3. Start the frontend in another terminal
 
@@ -136,6 +138,25 @@ In **Add resource**, choose **Website** and import [Introduction to Web Accessib
 With Docker Desktop running and Compose v2 installed, configure .env as above and run `docker compose up --build` from the root. This configuration targets PostgreSQL 17 with pgvector, API port 8000, web port 3000 and host database port 5433. It creates separate volumes. Use `docker compose down` to stop. This path has not been verified.
 
 ## Testing and evaluation
+
+## Knowledge graph
+
+![Knowledge graph with source evidence](docs/screenshots/graph-evidence.png)
+
+1. Open **Knowledge Graph** at [/graph](http://localhost:3000/graph). Existing libraries start with no queued work. Open **Resources** to generate one existing resource or queue a bounded batch. Rebuild requires confirmation and refreshes one batch at a time.
+2. New indexed resources queue automatically with Gemini configured. Graph generation sends sampled excerpts to Gemini and can consume quota. Disable automatic calls with `GRAPH_AUTO=false`. The document remains usable if generation fails. Retry from **Resources**.
+3. Select a node, inspect the supporting excerpts, then use **Explore neighbors**. Select a relationship for its evidence. Open the resource title to inspect the original. Use the search, entity, resource or relationship filters, drag nodes, zoom or fit the canvas. Large views are paged.
+4. In **AI Chat**, leave **Graph** enabled for bounded expansion when relevant. The **Knowledge graph enhanced** indicator means a verified citation came from an added passage. A graph match alone does not trigger it. Toggle Graph off to use hybrid retrieval alone.
+
+[Workspace view](docs/screenshots/graph-workspace.png) · [Mobile filters](docs/screenshots/graph-mobile.png) · [Evaluation](backend/evaluation/README.md#phase-5)
+
+### Phase 5 verification
+
+A disposable workspace containing a test PDF, personal note, public W3C WAI article and captioned WAI video produced 21 entities, 7 distinct relationships and 35 evidence records. Web accessibility appeared across all four resources. The article required a retry and supplied entities only. Labels can remain separate when extraction assigns different types. Sampling can miss relationships, and literal excerpt checks cannot prove every interpretation.
+
+In 12 synthetic questions both methods reached Recall@1 of 0.7083, Recall@5 of 1.0 and MRR of 1.0. No new passages were added. Mean retrieval time increased from 54.832 to 70.197 ms. A separate six-fact diagnostic added a needed reporting passage and a nonessential logging passage. The graph path had room for two extra passages. This does not demonstrate better ranking at the same context budget.
+
+All 81 backend tests passed with live flags. The production Edge run passed nine of eleven workflows, including both graph workflows. The PDF-and-note and comparison flows passed on separate unchanged reruns after a timeout and a provider error. Automatic extraction was temporarily disabled for unrelated browser fixtures. Live graph generation was tested separately with the worker enabled. TypeScript, ESLint, production build, Ruff, database migration and dependency checks passed.
 
 ### Phase 4.3 verification
 
@@ -211,4 +232,4 @@ Both methods returned the same expected-source ranks. Hybrid retrieval took 4.11
 
 ## Roadmap
 
-Phases 1 through 4.3 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries and related resources. Graph exploration, long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).
+Phases 1 through 5 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries, related resources and evidence-backed graph exploration. Long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).

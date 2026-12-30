@@ -65,3 +65,11 @@ A long publisher import encountered a provider failure after 96 of 227 chunks. S
 - After publisher discovery use the optional [Supadata transcript endpoint](https://docs.supadata.ai/get-transcript) with mode=native and text=false. Keep the key in backend settings. No generated transcription, translation, upgrades, proxy rotation or alternative paid provider. Tactiq is an external link opened manually.
 - [Published pricing](https://supadata.ai/pricing) lists 100 free credits monthly and one request per second. Default to 90 initial attempts in 31 days. Account-wide usage outside this installation is unknown. Explicit input and cached transcripts avoid the call. Limit automatic retries to failed connections and poll an existing job ID when returned.
 - Prefer a document-local cache over sharing transcript text between workspaces. Use the returned language and avoid speculative calls for alternative languages. Untimed input retains video-level citations.
+
+## Phase 5 · Conservative graph expansion
+
+- Reuse PostgreSQL, Gemini, the single API process and existing chunk metadata. Persist job stages on documents, so a graph error is independent of resource readiness. Limit sampled chunks and batch size and require confirmation for a rebuild.
+- Keep canonical identity scoped to workspace, normalized spelling and type. For example, Machine Learning (ML) can resolve ML in the same context. An ambiguous ML alone does not establish the expansion. Type differences and plurals can leave separate nodes. This is preferable to merging unrelated homonyms by vector similarity.
+- Use source snippets as descriptions. A model can misinterpret an excerpt even when the literal predicate is present. Always inspect the original. The graph is a retrieval hint and cannot supply independent proof.
+- Keep one hop optional and enable the indicator only for verified citations from additional passages. Preserve the measured results even when latency increases or the evidence set stays unchanged.
+- Defer optional 3D to Phase 8. A WebGL view would add a second layout and picking system, mobile performance constraints and a separate keyboard-accessibility path. The bounded 2D view already supports exploration, source inspection and keyboard-accessible lists.

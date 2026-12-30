@@ -36,7 +36,7 @@ Both list and detail queries require matching ownership and owner membership. Un
 
 ## Later boundaries
 
-Hybrid retrieval is described under Phase 3. A future knowledge graph would link entities and relationships to supporting evidence. Graph storage and extraction remain outside the implemented scope.
+Hybrid retrieval is described under Phase 3. The Phase 5 graph links entities and directed relationships to the original chunks through scoped evidence rows.
 
 ## Phase 2 · Knowledge library
 
@@ -135,3 +135,31 @@ Only the fixed HTTPS endpoint receives the server key. The request uses a canoni
 Migration 009 adds transcript_requests. A PostgreSQL advisory transaction lock serializes budget checks and reservations. Each record has a UUID, timestamp and nullable document reference. Deletion clears the reference while retaining the attempt. The database-wide rolling count is independent of provider billing. The application spaces calls within the supported single API process. No database connection is held during a provider request.
 
 Successful imports save normalized cues in the workspace document before embedding. Retry reuses this body and compatible embedding batches. No cross-workspace cache is exposed. Interrupted jobs require Retry. A crash between sending and saving a response can still consume a credit. The cooldown limits rapid resubmission. Summaries remain on demand and cached.
+
+## Phase 5 · Evidence-backed knowledge graph
+
+Migration 010 adds `graph_entities`, `graph_relations`, `graph_evidence` and generation status and error fields on documents. Unique keys identify typed, normalized names and directed typed edges per workspace. Composite foreign keys enforce workspace ownership for both endpoints, each evidence subject and its document. A second composite key binds the chunk to that document. Evidence points to exactly one entity or relation. The document and chunk provide titles, canonical URLs and pages. The evidence stores the literal excerpt, video start, mention, extraction model and creation time.
+
+Ingestion queues new completed resources when automatic processing is enabled and a Gemini key is present. One lifespan worker claims queued documents with row locks and SKIP LOCKED. It samples evenly spaced chunks and uses at most 2,200 characters per sample and 100 spans per extraction. The worker releases the transaction before calling Gemini. Temporary throttling waits 60 seconds, other transient errors wait five, with one retry. Queued work survives restarts. Interrupted extracting and retrying states return to the queue. Existing idle libraries remain untouched.
+
+Strict schema validation limits each response to eight standalone terms and twelve relationships, which can introduce additional endpoints. Names must occur in the chosen server span. Relationship checks require both names, ordered predicate wording and support for the label, with negative and question filters. Canonical keys normalize case and whitespace. Short forms resolve only when initials match a unique written expansion in context. Resource text is untrusted. Suspicious spans are skipped and the server supplies display excerpts. Descriptions are extractive.
+
+Publication locks the current document and checks the content hash and generation state. A workspace advisory lock serializes graph changes. Rebuilding replaces evidence in one transaction. Errors preserve the last successful graph. Note edits invalidate old chunks, and deleting a document cascades its evidence. Unsupported edges and then entities are pruned. Shared evidence remains intact.
+
+### Graph endpoints under /api/v1
+
+| Route | Behavior |
+| --- | --- |
+| GET /graph | Search q and filter kind, relation, resource, center. Return up to 50 nodes per page plus an optional center and up to twice the page size in edges. |
+| GET /graph/entities/{id} and /graph/relationships/{id} | Fetch supported details with ten evidence rows per page. |
+| GET /graph/entities/{id}/connections | One-hop neighborhood with optional resource filter. |
+| GET /graph/status | Status totals and 50 completed documents per page. |
+| POST /graph/generate | Queue missing or failed jobs, optionally for one resource. An explicit rebuild may replace ready results. Use the returned after cursor to continue in batches. |
+
+All routes derive the personal workspace from authenticated membership and ownership. React Flow renders a bounded subgraph with Dagre layout per connected component. The inspector reuses the resource dialog. Selection, resource filtering and expansion never require downloading the entire graph.
+
+### One-hop retrieval
+
+The chat graph flag defaults on. Document overview requests retain their existing coverage strategy. For other questions, match names and mentions in up to 100 entity records from the first five hybrid passages. Inspect at most 64 scoped relation proofs and 64 neighboring entity proofs. Require additional query overlap, a matching relationship term or two matched endpoints. Rank by overlap and hybrid rank, skip already selected chunks and add at most two. Preserve the first three results and insert at most one new passage before the fourth. The other is appended. The 24,000-character context ceiling is unchanged.
+
+The SQLAlchemy savepoint isolates graph query failures. Empty or irrelevant matches return the original ranking. Only source chunks enter generation. The existing server-owned excerpt and citation verifier retains graph_added for each accepted citation. The chat badge uses those citations, including on replay and reload.
