@@ -166,3 +166,8 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Both video workflows passed in the full production Edge run. Seven of nine passed together. The two chat tests encountered Gemini timeouts and passed unchanged in isolation (17.6 s and 15.3 s). Final lint and TypeScript passed. Recorded the run in README.md.
 - Confirmed only three native reservations. Preliminary scan found zero issues across the working tree, index and history, including four local secret comparisons. Both private JSON exports remain ignored. Upstream is a fast-forward.
 - Next action is to scan the staged release, commit D and compare the fetched GitHub revision with local main.
+
+## D · Phase 4.3 published
+
+- Confirmed GitHub main matched local checkpoint D (4f0dc38), including the provider, migration 009 and tests. Staged release scan returned zero findings. Automatic imports worked for all three requested videos. Account billing was not queried. Existing captions and provider availability still determine coverage.
+- Next action is manual review. Leave the local services running and wait for explicit approval before Phase 5.
