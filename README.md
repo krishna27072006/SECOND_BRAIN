@@ -2,7 +2,7 @@
 
 SecondBrain is a personal knowledge library for asking questions across PDFs, notes, websites and YouTube transcripts. Its goal is to make generated answers easy to check. Open a source card to read the supporting quote, see the surrounding passage and open the cited page, article or video segment.
 
-**Phase 4.2** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
+**Phase 4.3** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
 
 ![Three-way comparison and grouped references](docs/screenshots/comparison.png)
 
@@ -79,6 +79,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 | JWT_SECRET, SESSION_MINUTES | At least 32 characters for signing. Sessions default to 60 minutes. Rotation invalidates all sessions. |
 | APP_ORIGIN, COOKIE_SECURE | Exact browser origin http://localhost:3000 for local HTTP. Enable secure cookies for HTTPS. |
 | API_ORIGIN | Next.js server environment at build and runtime. Default http://127.0.0.1:8000. The verified setup uses 8001. |
+| SUPADATA_API_KEY, SUPADATA_REQUEST_LIMIT | Optional server key. Default 90 initial native requests per rolling 31 days across the installation. Use 0 to disable. |
 | GEMINI_API_KEY, GEMINI_CHAT_MODEL | Server-only key and configurable generation model, default gemini-3.1-flash-lite. Check [provider pricing](https://ai.google.dev/gemini-api/docs/pricing) before running live tests. |
 | EMBEDDING_PROVIDER, GEMINI_EMBEDDING_MODEL | Default gemini with gemini-embedding-2 at 768 dimensions. See [embedding guidance](https://ai.google.dev/gemini-api/docs/embeddings). |
 | MAX_PDF_MB, CHUNK_SIZE, CHUNK_OVERLAP | Defaults of 10 MB, 800 approximate tokens and 100 tokens of overlap. |
@@ -93,7 +94,7 @@ python -m venv .venv
 .venv/Scripts/python -m uvicorn app.main:app --port 8001 --no-proxy-headers
 ```
 
-Migration 004 adds full-text indexing and conversation storage. Apply through 008 for retry protection, external source metadata, timestamps, summaries and workspace URL uniqueness. Existing embeddings remain compatible. Use one API worker. Restart it after changing the root .env.
+Migration 004 adds full-text indexing and conversation storage. Apply through 009 for caption request accounting, retry protection, external source metadata, timestamps, summaries and workspace URL uniqueness. Existing embeddings remain compatible. Use one API worker. Restart it after changing the root .env.
 
 ### 3. Start the frontend in another terminal
 
@@ -118,9 +119,13 @@ In **Add resource**, choose **Website** and import [Introduction to Web Accessib
 
 **YouTube coverage.** Standard, short and Shorts links identify a video. oEmbed metadata is saved even if captions fail. Automatic discovery checks publisher listings for W3C WAI and the [3Blue1Brown caption archive](https://github.com/3b1b/captions). It also checks Lex Fridman episode listings for an exact video ID and an explicit timed transcript link. The archive is no longer maintained. Public playback alone does not mean the app has transcript access.
 
-For other creators open **Add captions or transcript**. Provide a public VTT/SRT URL, a compatible publisher page with a matching video and caption track, a local UTF-8 VTT/SRT/TXT/JSON file, or authorized pasted text. You can use human or machine-generated captions in these formats. Lines such as `0:29 Keyboard navigation` retain the start time of each group. Untimed text links to the video without a timestamp. If an import fails, supply captions and choose **Retry** in the same resource. Until readable content is available the resource stays out of search and chat. No extra API key, media download or speech service is used.
+**Optional Supadata fallback.** Set SUPADATA_API_KEY in the root .env and restart the API. When a publisher has no usable transcript, the backend sends the canonical video URL and optional preferred language to [Supadata](https://docs.supadata.ai/get-transcript). Native mode only retrieves existing captions. No media download, AI transcription, translation or automatic recharge is enabled by the application. Supply authorized captions directly to skip discovery. Without a key the publisher and assisted paths work independently.
 
-**Multilingual imports.** Choose a preferred language. Available tracks fall back to English, Hindi and then another available language. The importer accepts exported JSON cue arrays with `text`, `start` and optional `duration` in seconds. Check the video before attaching a bare array. It cannot prove video identity or whether captions were generated. Keep private exports in the ignored `local_transcripts/` folder. Importing sends content to the configured embedding provider. Summaries and chat send selected evidence to Gemini.
+[Free tier](https://supadata.ai/pricing) at verification offered 100 monthly credits and one request per second. A native transcript costs one credit. The local limit can be set from 0 to 100. It conservatively counts initial attempts including failures and survives restarts and document deletion. External usage and account billing periods may differ. Check the provider dashboard for the actual balance. Failed automatic requests have a two-minute cooldown per resource. Completed downloads are reused during embedding retries.
+
+**When assistance is required**, open the failed video and use **Add captions or transcript**. Open YouTube or the [Tactiq tool](https://tactiq.io/tools/youtube-transcript) yourself, copy permitted captions with times, paste and select **Retry**. Provide a public VTT/SRT URL, a compatible publisher page with a matching video and caption track, a local UTF-8 VTT/SRT/TXT/JSON file, or authorized pasted text. You can use human or machine-generated captions in these formats. Lines such as `0:29 Keyboard navigation` retain the start time of each group. Untimed text links to the video without a timestamp. If an import fails, supply captions and choose **Retry** in the same resource. Until readable content is available the resource stays out of search and chat. No extra API key, media download or speech service is used.
+
+**Multilingual imports.** Choose a preferred language. For publisher and JSON track lists the fallback is English, Hindi and then another available language. Supadata chooses the available track when given a preference. Inspect the returned language in the preview. The importer accepts exported JSON cue arrays with `text`, `start` and optional `duration` in seconds. Check the video before attaching a bare array. It cannot prove video identity or whether captions were generated. Keep private exports in the ignored `local_transcripts/` folder. Importing sends content to the configured embedding provider. Summaries and chat send selected evidence to Gemini.
 
 **Try conversational follow-ups.** Ask a comparison question, then ask for a deeper explanation, a table or a shorter version. Use the numbered references to inspect the exact excerpts. Regenerate replaces the latest reply using its original selection. Stop cancels the browser stream. A response that finished saving just before disconnection can still appear on reload.
 
@@ -132,7 +137,21 @@ With Docker Desktop running and Compose v2 installed, configure .env as above an
 
 ## Testing and evaluation
 
-### Phase 4.2 verification
+### Phase 4.3 verification
+
+These were fresh URL-only imports in a separate workspace. Supadata supplied native captions for all three. Total time includes discovery and embeddings, excluding the optional summary.
+
+| Video | Language | Segments | Chunks | Supadata | Total |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Demis Hassabis](https://youtu.be/Gfr50f6ZBvo) | en | 3,790 | 87 | 4.491 s | 19.208 s |
+| [Agentic AI vs Generative AI](https://youtu.be/jNJH6uD5LQE) | hi | 318 | 27 | 2.701 s | 69.298 s |
+| [Machine Learning vs Deep Learning](https://youtu.be/o3bWqPdWJ88) | en | 170 | 17 | 3.048 s | 5.862 s |
+
+The Hindi import recovered from Gemini embedding throttling. All duplicates returned HTTP 409. All three summaries and cached reads returned HTTP 200. Twelve Gemini references matched source excerpts and cue starts, including Hindi-over-English and English-over-Hindi queries. Results cover those runs only.
+
+All 77 backend tests passed with live flags. Seven of nine production Edge workflows passed together. Two chat workflows experienced provider timeouts and passed individually without changes. Both video workflows passed in the full run, including publisher captions, mobile assistance and accessibility checks. Missing captions, exhausted credits and provider errors used test doubles. Migration 009, Ruff, dependency checks, TypeScript, ESLint and the production build passed.
+
+### Historical Phase 4.2 verification before Supadata
 
 | Exact video | URL alone | Authorized JSON | Metadata / preparation / embedding | Total |
 | --- | --- | --- | --- | --- |
@@ -192,4 +211,4 @@ Both methods returned the same expected-source ranks. Hybrid retrieval took 4.11
 
 ## Roadmap
 
-Phases 1 through 4.2 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries and related resources. Graph exploration, long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).
+Phases 1 through 4.3 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries and related resources. Graph exploration, long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).

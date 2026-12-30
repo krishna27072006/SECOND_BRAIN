@@ -58,3 +58,10 @@ Independent success with [youtube-transcript-api](https://pypi.org/project/youtu
 Preserve cue times and original language through embedding. Detect language locally when metadata is absent and keep unknown caption provenance unknown. Detection can be unreliable for short or mixed-language text. Keep user exports out of source control.
 
 A long publisher import encountered a provider failure after 96 of 227 chunks. Save compatible batches so retry need not repeat them. A simulated interruption verifies reuse. Completion of that entire episode remains unverified. Relax answer length and format guidance while preserving bounded context, validated excerpts and refusal on insufficient evidence.
+
+## Phase 4.3 · Use a documented native-caption provider
+
+- Rechecked the [library disclaimer](https://github.com/jdepoix/youtube-transcript-api#disclaimer) and [YouTube access terms](https://www.youtube.com/static?template=terms). The library uses an undocumented web-client interface. This project has no prior written permission for automated access under those terms. Keep direct integration disabled.
+- After publisher discovery use the optional [Supadata transcript endpoint](https://docs.supadata.ai/get-transcript) with mode=native and text=false. Keep the key in backend settings. No generated transcription, translation, upgrades, proxy rotation or alternative paid provider. Tactiq is an external link opened manually.
+- [Published pricing](https://supadata.ai/pricing) lists 100 free credits monthly and one request per second. Default to 90 initial attempts in 31 days. Account-wide usage outside this installation is unknown. Explicit input and cached transcripts avoid the call. Limit automatic retries to failed connections and poll an existing job ID when returned.
+- Prefer a document-local cache over sharing transcript text between workspaces. Use the returned language and avoid speculative calls for alternative languages. Untimed input retains video-level citations.

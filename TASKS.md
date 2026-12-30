@@ -1,6 +1,6 @@
 # SecondBrain progress
 
-**Current milestone** — Phase 4.2 verified with assisted imports for the two requested videos. Phase 5 awaits approval.
+**Current milestone** — Phase 4.3 verified with three automatic imports. Phase 5 awaits approval.
 
 ## Phase 2 · Knowledge library
 
@@ -103,4 +103,11 @@ Use the API and web launch commands in [README](README.md) with the existing con
 - [x] Verify both authorized exports with real embeddings, summaries and cross-language chat. Preserve the ignore rule.
 - [x] Test compatible batch resume, contextual follow-ups, explanations and compact inline controls.
 - [x] Run live backend and browser checks, inspect screenshots and document timing and provider failures.
-- [ ] URL-only captions for the two requested videos remain unavailable. Revisit if a supported source becomes available.
+- [x] Resolved in Phase 4.3 with optional Supadata native captions.
+
+## Phase 4.3 · Final transcript reliability
+
+- [x] Preserve publisher priority and explicit input. Verify optional native Supadata captions, secret configuration, usage controls and migration 009.
+- [x] Import the three requested URLs with no supplied transcripts. Verify duplicates, summaries, cross-language answers and timestamp citations.
+- [x] Exercise malformed captions, timeouts, absent credentials, exhausted allowance, cache recovery and workspace boundaries. Empty caption responses are simulated.
+- [x] Verify mobile Tactiq and original-video links, paste, retry, upload and untimed notices. Keep Phase 5 pending approval.

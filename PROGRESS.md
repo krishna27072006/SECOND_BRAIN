@@ -155,3 +155,14 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Three URL-only native requests returned en 3790/87, hi 318/27 and en 170/17 segments/chunks. Supadata seconds 4.491, 2.701, 3.048. End-to-end 19.208, 69.298 (embedding backoff), 5.862. Each duplicate returned 409 and each summary and cached read returned 200. Real Gemini answers validated 3, 4 and 5 references respectively against original cues. No local exports used. Ledger count 3.
 - Next action is to finish mobile verification and run full regression checks. Avoid repeating the three requests.
 - Final mobile workflow passed in 11.1 s including axe, Tactiq and video links, failed-input retry, exact 80 s deep link and an untimed file import. Next action is D, full regression and publication.
+
+## D · Regression
+
+- Updated README, ARCHITECTURE, DECISIONS and TASKS for the provider chain, configuration and observed timings. All 77 backend tests passed in 33.50 s, including live publisher retrieval, Gemini generation, model switching, workspace checks and batch recovery. Ruff, dependency and Alembic checks passed. Empty caption responses, credit exhaustion and timeouts were mocked.
+- Next action is to collect all nine Edge results, repeat the security scan and publish verified changes.
+
+## D · Ready to publish
+
+- Both video workflows passed in the full production Edge run. Seven of nine passed together. The two chat tests encountered Gemini timeouts and passed unchanged in isolation (17.6 s and 15.3 s). Final lint and TypeScript passed. Recorded the run in README.md.
+- Confirmed only three native reservations. Preliminary scan found zero issues across the working tree, index and history, including four local secret comparisons. Both private JSON exports remain ignored. Upstream is a fast-forward.
+- Next action is to scan the staged release, commit D and compare the fetched GitHub revision with local main.
