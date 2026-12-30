@@ -218,3 +218,6 @@ Changed ai/answers, dialogue, routers/chat and retrieval to preserve topic and r
 
 ## Phase 5.1 B — quota and reuse
 Added migration 011, provider/usage, settings, cached embeddings, retrieval, saved batches and progress for every source. Model-scoped PostgreSQL reservations, per-input batch accounting, bounded 5xx retries and no stream replay. Schema check clean, 57 passed/4 skipped before new tests and 31 passed/3 live skipped after batching adjustment. Eight identical concurrent mock queries used one embed. Local ledger excludes other clients and pre-migration calls. Next refine graph coverage, ranking and canvas.
+
+## Phase 5.1 C — graph refinement
+Migration 012 backfills proven chunk IDs. Graph jobs sample by region and relationship cues, share sentence capacity and support incremental enrichment. Added connected filter, compact force layout and hover focus, removed Dagre. Five graph tests and TypeScript passed. Gemini embeddings returned daily 429. Twelve equal-slot cases in evaluation/paired.py showed no recall@5 change (frozen Gemini 1.0, local 0.9167). No new live Gemini ranking claimed. Next apply Arctic Silver and test production layouts.

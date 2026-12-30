@@ -12,12 +12,15 @@
 .knowledge .react-flow__node-default {
   width: 210px;
   height: 82px;
-  padding: 10px 14px;
+
   background: #1a1e1d;
   color: #f1f4f3;
   text-align: left;
   border: 1px solid #404a46;
-  border-radius: 13px;
+  border-radius: 40px;
+  padding: 9px 20px;
+  display: flex;
+  align-items: center;
   box-shadow: 0 5px 14px #0002;
   transition:
     border-color 0.18s,

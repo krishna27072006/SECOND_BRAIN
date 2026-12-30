@@ -25,6 +25,9 @@ def status(user: CurrentUser, db: DB, offset: Offset = 0):
         Document.source_type,
         Document.graph_status,
         Document.graph_error,
+        (Document.chunk_count - func.jsonb_array_length(Document.graph_seen)).label(
+            "remaining"
+        ),
     ).where(Document.workspace_id == w, Document.status == "completed")
     rows = (
         db.execute(
@@ -56,9 +59,12 @@ def generate(
     db: DB,
     resource: UUID | None = None,
     rebuild: bool = False,
+    enrich: bool = False,
     after: UUID | None = None,
 ):
     w = personal(user, db)
+    if enrich and (not resource or rebuild):
+        raise HTTPException(422, "Select one resource to enrich.")
     if resource:
         docs = [find(user, db, resource, True)]
     else:
@@ -81,9 +87,11 @@ def generate(
         if (
             doc.status != "completed"
             or doc.graph_status in ACTIVE
-            or (not rebuild and doc.graph_status in ("ready", "empty"))
+            or (enrich and len(doc.graph_seen) >= doc.chunk_count)
+            or (not enrich and not rebuild and doc.graph_status in ("ready", "empty"))
         ):
             continue
+        doc.graph_enrich = enrich or (not rebuild and doc.graph_enrich)
         doc.graph_status = "queued"
         doc.graph_error = None
         queued += 1
@@ -111,6 +119,7 @@ def edge(r):
 def graph(
     user: CurrentUser,
     db: DB,
+    connected: bool = False,
     q: Annotated[str, Query(max_length=100)] = "",
     kind: Kind | None = None,
     relation: Link | None = None,
@@ -140,7 +149,7 @@ def graph(
             raise HTTPException(404, "Graph item unavailable.")
         edges = edges.where(or_(Relation.source == center, Relation.target == center))
         nodes = nodes.where(Entity.id != center)
-    if relation or center:
+    if connected or relation or center:
         nodes = nodes.where(
             edges.where(
                 or_(Relation.source == Entity.id, Relation.target == Entity.id)

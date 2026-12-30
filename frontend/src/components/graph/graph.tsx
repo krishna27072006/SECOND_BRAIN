@@ -24,6 +24,7 @@ type Item = {
   title: string;
   source_type: Resource["source_type"];
   graph_status: string;
+  remaining?: number;
   graph_error?: string;
 };
 type Jobs = {
@@ -49,6 +50,7 @@ const initial = {
   kind: "",
   relation: "",
   resource: "",
+  connected: "",
   center: "",
   offset: "0",
 };
@@ -210,7 +212,7 @@ export default function Graph() {
     setError("");
     setData(undefined);
   }
-  async function generate(resource = "", rebuild = false) {
+  async function generate(resource = "", rebuild = false, enrich = false) {
     if (
       rebuild &&
       !window.confirm(
@@ -228,6 +230,7 @@ export default function Graph() {
           params({
             resource,
             rebuild: String(rebuild),
+            enrich: String(enrich),
             after: rebuild ? cursor : "",
           }),
         "POST",
@@ -304,7 +307,7 @@ export default function Graph() {
           )}
         </div>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-[1.4fr_1fr_1fr_1.1fr_auto] gap-2 mb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-[1.4fr_1fr_1fr_1.1fr_auto_auto] gap-2 mb-4">
         <label className="relative col-span-2 sm:col-span-1">
           <Search size={16} className="absolute left-3 top-3 text-muted" />
           <input
@@ -332,6 +335,13 @@ export default function Graph() {
           "All resources",
           jobs?.items.map((x) => [x.id, x.title]) ?? [],
         )}
+        <Button
+          variant="outline"
+          aria-pressed={!!filter.connected}
+          onClick={() => change({ connected: filter.connected ? "" : "true" })}
+        >
+          {filter.connected ? "Show all" : "Hide isolated"}
+        </Button>
         <Button variant="ghost" onClick={reset}>
           <RotateCcw size={14} />
           Reset
@@ -570,6 +580,20 @@ export default function Graph() {
                       </span>
                     )}
                   </button>
+                  {!!x.remaining &&
+                    ["ready", "empty"].includes(x.graph_status) && (
+                      <Button
+                        variant="outline"
+                        className="h-8 px-2"
+                        disabled={sending}
+                        title={
+                          x.remaining + " unsampled chunks · one Gemini pass"
+                        }
+                        onClick={() => generate(x.id, false, true)}
+                      >
+                        Enrich
+                      </Button>
+                    )}
                   {["idle", "failed"].includes(x.graph_status) && (
                     <Button
                       className="h-8 px-2"

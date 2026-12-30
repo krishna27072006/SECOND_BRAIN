@@ -7,7 +7,7 @@ import {
   useNodesState,
   type Node,
 } from "@xyflow/react";
-import { graphlib, layout } from "@dagrejs/dagre";
+
 import { useState } from "react";
 import {
   Box,
@@ -44,47 +44,61 @@ export type Picked = { id: string; edge: boolean };
 export const human = (s: string) => s.replaceAll("_", " ").toLowerCase();
 
 function arrange(data: MapData) {
-  // Pack disconnected subgraphs in rows so isolated terms cannot stretch a rank.
-  const all = new graphlib.Graph();
-  data.nodes.forEach((n) => all.setNode(n.id));
-  data.edges.forEach((e) => all.setEdge(e.source, e.target));
-  const components = graphlib.alg
-    .components(all)
-    .sort((a, b) => b.length - a.length);
-  const positions = new Map<string, { x: number; y: number }>();
-  let x = 0,
-    y = 0,
-    row = 0;
-  const width =
-    typeof window !== "undefined" && window.innerWidth < 650 ? 500 : 1000;
-  for (const part of components) {
-    const g = new graphlib.Graph()
-      .setGraph({ rankdir: "TB", nodesep: 32, ranksep: 88 })
-      .setDefaultEdgeLabel(() => ({}));
-    part.forEach((id) => g.setNode(id, { width: 210, height: 82 }));
-    for (const e of data.edges)
-      if (g.hasNode(e.source)) g.setEdge(e.source, e.target);
-    layout(g);
-    const w = g.graph().width ?? 210,
-      h = g.graph().height ?? 82;
-    if (x > 0 && x + w > width) {
-      x = 0;
-      y += row + 40;
-      row = 0;
+  // Relax a deterministic spiral in aspect-corrected units. No animation loop.
+  const degree = new Map<string, number>();
+  for (const e of data.edges)
+    for (const id of [e.source, e.target])
+      degree.set(id, (degree.get(id) ?? 0) + 1);
+  const sorted = [...data.nodes].sort(
+    (a, b) => (degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0),
+  );
+  const points = sorted.map((n, i) => ({
+    id: n.id,
+    x: Math.sqrt(i) * Math.cos(i * 2.4),
+    y: Math.sqrt(i) * Math.sin(i * 2.4),
+  }));
+  const positions = new Map(points.map((p) => [p.id, p]));
+  const mobile = typeof window !== "undefined" && window.innerWidth < 650;
+  for (let step = 0; step < 180; step++) {
+    const cooling = Math.max(0, 1 - step / 145);
+    for (const p of points) {
+      p.x *= 1 - (mobile ? 0.03 : 0.012) * cooling;
+      p.y *= 1 - 0.015 * cooling;
     }
-    for (const id of part) {
-      const p = g.node(id);
-      positions.set(id, { x: x + p.x - 105, y: y + p.y - 41 });
+    for (const e of data.edges) {
+      const a = positions.get(e.source),
+        b = positions.get(e.target);
+      if (!a || !b) continue;
+      const dx = b.x - a.x,
+        dy = b.y - a.y;
+      const pull =
+        0.16 * cooling * (1 - 1.55 / Math.max(0.01, Math.hypot(dx, dy)));
+      a.x += dx * pull;
+      b.x -= dx * pull;
+      a.y += dy * pull;
+      b.y -= dy * pull;
     }
-    x += w + 40;
-    row = Math.max(row, h);
+    for (const [i, p] of points.entries())
+      for (const q of points.slice(i + 1)) {
+        const dx = q.x - p.x,
+          dy = q.y - p.y;
+        const d = Math.hypot(dx, dy) || 0.001;
+        const repel =
+          (Math.max(0, 1.14 - d) * 0.51) / d + (0.018 * cooling) / (d * d);
+        p.x -= dx * repel;
+        p.y -= dy * repel;
+        q.x += dx * repel;
+        q.y += dy * repel;
+      }
   }
   return data.nodes.map((n) => {
     const Icon = symbols[n.kind],
-      position = positions.get(n.id)!;
+      point = positions.get(n.id)!;
+    const boost = Math.min(4, degree.get(n.id) ?? 0);
     return {
       id: n.id,
-      position,
+      position: { x: point.x * 230, y: point.y * 142 },
+      style: { width: 180 + boost * 7, height: 76 + boost * 3 },
       targetPosition: Position.Top,
       sourcePosition: Position.Bottom,
       ariaLabel: n.name + " " + n.kind,
@@ -95,7 +109,7 @@ function arrange(data: MapData) {
               <Icon size={14} className="text-accent" />
               {n.kind}
             </div>
-            <div className="font-medium text-[15px] leading-5 line-clamp-2 wrap-anywhere">
+            <div className="font-medium text-sm leading-5 line-clamp-2 wrap-anywhere">
               {n.name}
             </div>
           </div>
@@ -116,11 +130,15 @@ export default function Canvas({
 }) {
   const [initial] = useState(() => arrange(data));
   const [nodes, , change] = useNodesState<Node>(initial);
+  const [hover, setHover] = useState<string>();
+  const active = hover ? { id: hover, edge: false } : pick;
   const related = new Set<string>();
   const edges = data.edges.map((e) => {
     const focus =
-      pick &&
-      (pick.edge ? e.id === pick.id : [e.source, e.target].includes(pick.id));
+      active &&
+      (active.edge
+        ? e.id === active.id
+        : [e.source, e.target].includes(active.id));
     if (focus) {
       related.add(e.source);
       related.add(e.target);
@@ -136,7 +154,7 @@ export default function Canvas({
       style: {
         stroke: color,
         strokeWidth: focus ? 2.3 : 1.5,
-        opacity: pick && !focus ? 0.32 : 1,
+        opacity: active && !focus ? 0.32 : 1,
       },
       markerEnd: { type: MarkerType.ArrowClosed, color },
     };
@@ -146,15 +164,17 @@ export default function Canvas({
       nodes={nodes.map((n) => ({
         ...n,
         className:
-          pick?.id === n.id
+          active?.id === n.id
             ? "chosen"
             : related.has(n.id)
               ? "neighbor"
-              : pick
+              : active
                 ? "quiet"
                 : "",
       }))}
       edges={edges}
+      onNodeMouseEnter={(_, n) => setHover(n.id)}
+      onNodeMouseLeave={() => setHover(undefined)}
       onNodesChange={change}
       onNodeClick={(_, n) => select({ id: n.id, edge: false })}
       onEdgeClick={(_, e) => select({ id: e.id, edge: true })}
@@ -167,7 +187,7 @@ export default function Canvas({
       }}
       nodesConnectable={false}
       minZoom={0.15}
-      maxZoom={2}
+      maxZoom={2.8}
       deleteKeyCode={null}
       className="dark"
       zoomOnDoubleClick={false}

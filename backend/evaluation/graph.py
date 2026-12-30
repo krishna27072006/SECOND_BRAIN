@@ -132,7 +132,7 @@ def corpus(db):
     return w, model, passages
 
 
-def evaluate(db):
+def evaluate(db, *, equal=False, replay=None):
     w, model, passages = corpus(db)
     _, queries = embeddings.embed([q for q, _ in QUESTIONS], query=True)
     keys = list(passages)
@@ -143,13 +143,28 @@ def evaluate(db):
         for mode in modes[:: 1 if i % 2 == 0 else -1]:
             start = perf_counter()
             scope = retrieval.candidates(db, w, [], vector)
-            ranking = retrieval.fuse(
-                retrieval.semantic(db, scope, vector), retrieval.keywords(db, scope, q)
+            if replay:
+                from sqlalchemy import select
+
+                scope = select(Chunk.id).where(Chunk.id.in_(keys))
+            ranking = (
+                []
+                if replay
+                else retrieval.fuse(
+                    retrieval.semantic(db, scope, vector),
+                    retrieval.keywords(db, scope, q),
+                )
             )
+            if replay:
+                ranking = [keys[k] for k in replay["cases"][i]["hybrid"]["top5"]]
             hits = ranking[:5]
             added = set()
             if mode == "graph":
                 hits, added = augment(db, w, scope, q, hits, ranking)
+            if equal:
+                # Same five slots, same per-passage allowance. All fixture texts fit.
+                hits = hits[:5]
+                added.intersection_update(hits)
             elapsed = (perf_counter() - start) * 1000
             ranked = [keys.index(cid) for cid in dict.fromkeys(hits + ranking)]
             ranks = [ranked.index(k) + 1 if k in ranked else 0 for k in expected]
@@ -159,7 +174,7 @@ def evaluate(db):
                 "added": sorted(keys.index(k) for k in added),
                 "top5": ranked[:5],
             }
-            if i in (1, 3):
+            if not equal and i in (1, 3):
                 try:
                     value = asyncio.run(generate(q, [passages[k] for k in hits]))
                     citations = value[1]
@@ -189,10 +204,15 @@ def evaluate(db):
 
 
 if __name__ == "__main__":
+    import sys
+
+    equal = "--equal" in sys.argv
     try:
         with Session(engine) as session:
-            results = evaluate(session)
+            results = evaluate(session, equal=equal)
     except Exception as exc:  # noqa: BLE001
         raise SystemExit(type(exc).__name__) from None
-    (root / "graph-results.json").write_text(json.dumps(results, indent=2) + "\n")
+    (root / ("graph-equal.json" if equal else "graph-results.json")).write_text(
+        json.dumps(results, indent=2) + "\n"
+    )
     print(results["hybrid"], results["graph"])

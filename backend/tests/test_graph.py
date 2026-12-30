@@ -217,3 +217,35 @@ def test_scoped_expansion_and_citation(client, monkeypatch):
             expand, "extra", lambda *a: (_ for _ in ()).throw(SQLAlchemyError())
         )
         assert len(retrieval.retrieve(db, w, [], question)) == 1
+
+
+def test_incremental_sampling(client, monkeypatch):
+    from test_library import fake, register
+
+    from app.ai import embeddings
+    from app.config import settings
+    from app.graph import jobs
+
+    register(client)
+    monkeypatch.setattr(embeddings, "embed", fake)
+    monkeypatch.setattr(settings, "graph_chunks", 1)
+    doc = client.post(
+        D + "/notes", json={"title": "Sampling", "body": (TEXT + " ") * 120}
+    ).json()["id"]
+    url = G + "/generate?resource=" + doc
+    assert client.post(url).json()["queued"] == 1
+    seen = set()
+    for _ in range(2):
+        token, spans = jobs.claim()
+        assert not seen.intersection(token[2])
+        seen.update(token[2])
+        spans = {1: next(s for s in spans.values() if s[1] == TEXT)}
+        jobs.publish(token, spans, validate(Extraction.model_validate(DATA), spans))
+        if len(seen) == 1:
+            assert client.post(url + "&enrich=true").json()["queued"] == 1
+    edges = client.get(G + "?connected=true").json()["edges"]
+    assert len(edges) == 1
+    assert (
+        len(client.get(G + "/relationships/" + edges[0]["id"]).json()["evidence"]) >= 2
+    )
+    assert client.post(G + "/generate?enrich=true").status_code == 422

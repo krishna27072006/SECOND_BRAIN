@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import re
 
 from sqlalchemy import delete, select, text, update
 
@@ -46,6 +47,33 @@ def recover():
         )
 
 
+def sample(rows, limit):
+    # Select a high-signal sentence from each region, penalizing repeated text.
+    n = min(len(rows), limit)
+    selected = []
+    known = set()
+
+    def quality(row):
+        terms = set(re.findall(r"\w{3,}", row.content.casefold()))
+        cues = re.findall(
+            r"\b(?:uses?|supports?|depends|includes?|subset|requires?|enables?|causes?|built|part of|is a|है|हैं)\b",
+            row.content,
+            re.IGNORECASE,
+        )
+        return (
+            min(4, len(cues)) * 4
+            + min(15, len(terms - known))
+            - min(10, len(terms & known))
+        )
+
+    for i in range(n):
+        part = rows[i * len(rows) // n : (i + 1) * len(rows) // n]
+        best = max(part, key=quality)
+        selected.append(best)
+        known.update(re.findall(r"\w{3,}", best.content.casefold()))
+    return selected
+
+
 def claim():
     with ingestion.sessions.begin() as db:
         doc = db.scalar(
@@ -58,14 +86,22 @@ def claim():
         if not doc:
             return None
         doc.graph_status = "extracting"
-        n = min(settings.graph_chunks, doc.chunk_count)
-        positions = [round(i * (doc.chunk_count - 1) / max(1, n - 1)) for i in range(n)]
+        seen = set(doc.graph_seen if doc.graph_enrich else [])
         rows = db.execute(
             select(Chunk.id, Chunk.content, Chunk.seconds, Chunk.cue_times)
-            .where(Chunk.document_id == doc.id, Chunk.position.in_(positions))
+            .where(Chunk.document_id == doc.id)
             .order_by(Chunk.position)
         ).all()
-        return (doc.id, doc.content_hash), passages(rows)
+        available = [r for r in rows if str(r.id) not in seen]
+        chosen = sample(available, settings.graph_chunks)
+        spans = {}
+        # Share the 100 sentence budget so a dense opening cannot starve later regions.
+        for i, row in enumerate(chosen):
+            group = list(passages([row]).values())
+            budget = (100 - len(spans)) // (len(chosen) - i)
+            for item in group[:budget]:
+                spans[len(spans) + 1] = item
+        return (doc.id, doc.content_hash, [str(r.id) for r in chosen]), spans
 
 
 def current(db, token):
@@ -98,7 +134,11 @@ def publish(token, spans, result):
             return
         w = doc.workspace_id
         serialize(db, w)
-        db.execute(delete(Evidence).where(Evidence.document_id == doc.id))
+        if not doc.graph_enrich:
+            db.execute(delete(Evidence).where(Evidence.document_id == doc.id))
+            doc.graph_seen = []
+        doc.graph_seen = list(dict.fromkeys(doc.graph_seen + token[2]))
+        doc.graph_enrich = False
 
         def record(model, extra, **match):
             row = db.scalar(select(model).filter_by(workspace_id=w, **match))
@@ -134,7 +174,14 @@ def publish(token, spans, result):
             proof(i, relation_id=rid)
         db.flush()
         prune(db, w)
-        doc.graph_status = "ready" if nodes else "empty"
+        doc.graph_status = (
+            "ready"
+            if nodes
+            or db.scalar(
+                select(Evidence.id).where(Evidence.document_id == doc.id).limit(1)
+            )
+            else "empty"
+        )
         doc.graph_error = None
 
 

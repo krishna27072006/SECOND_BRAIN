@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     gemini_embed_rpd: int = Field(850, ge=1)
     gemini_chat_rpm: int = Field(12, ge=1)
     graph_auto: bool = True
-    graph_chunks: int = Field(6, ge=1, le=12)
+    graph_chunks: int = Field(9, ge=1, le=12)
     graph_batch: int = Field(10, ge=1, le=25)
     max_pdf_mb: int = Field(10, ge=1, le=15)
     chunk_size: int = Field(800, ge=64, le=1500)

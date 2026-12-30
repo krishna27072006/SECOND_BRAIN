@@ -201,6 +201,8 @@ def edit(
             raise HTTPException(409, "Wait for processing to finish.")
         serialize(db, doc.workspace_id)
         doc.graph_status = "idle"
+        doc.graph_seen = []
+        doc.graph_enrich = False
         doc.graph_error = None
         doc.summary = None
         doc.body = data.body

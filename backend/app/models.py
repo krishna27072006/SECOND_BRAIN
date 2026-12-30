@@ -81,6 +81,8 @@ class Document(Record, Base):
     body: Mapped[str | None]
     status: Mapped[str] = mapped_column(default="pending")
     error: Mapped[str | None]
+    graph_seen: Mapped[list] = mapped_column(JSONB, server_default="[]")
+    graph_enrich: Mapped[bool] = mapped_column(server_default="false")
     graph_status: Mapped[str] = mapped_column(server_default="idle", index=True)
     graph_error: Mapped[str | None]
     chunk_count: Mapped[int] = mapped_column(default=0)
