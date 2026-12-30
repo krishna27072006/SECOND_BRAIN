@@ -334,6 +334,7 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
             data.question,
             previous,
             broad=broad,
+            graph=data.graph,
             previous_answer=previous_answer,
         )
         db.commit()

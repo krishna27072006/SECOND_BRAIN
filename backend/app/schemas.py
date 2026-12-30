@@ -138,12 +138,14 @@ class SearchRequest(BaseModel):
 
 
 class ChatRequest(SearchRequest):
+    graph: bool = True
     regenerate_id: UUID | None = None
     request_id: UUID | None = None
     conversation_id: UUID | None = None
 
 
 class SourceLocation(BaseModel):
+    graph_added: bool = False
     source_url: str | None = None
     seconds: int | None = None
     source_type: str | None = None

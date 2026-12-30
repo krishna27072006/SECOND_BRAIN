@@ -1,5 +1,6 @@
 export type Thread = { id: string; title: string; updated_at: string };
 export type Source = {
+  graph_added?: boolean;
   chunk_id: string;
   document_id: string;
   title: string;
@@ -76,11 +77,19 @@ export async function* ask(
   request_id: string,
   signal: AbortSignal,
   regenerate_id?: string,
+  graph = true,
 ) {
   const res = await request(
     "chat",
     "POST",
-    { question, conversation_id, document_ids, request_id, regenerate_id },
+    {
+      question,
+      conversation_id,
+      document_ids,
+      request_id,
+      regenerate_id,
+      graph,
+    },
     signal,
   );
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();

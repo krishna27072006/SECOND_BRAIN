@@ -150,6 +150,11 @@ export function Response({
       <div className="flex items-center gap-2 font-semibold mb-3">
         <Layers size={18} className="text-accent" />
         SecondBrain
+        {turn.sources.some((s) => s.graph_added) && (
+          <span className="text-xs font-normal text-accent">
+            Knowledge graph enhanced
+          </span>
+        )}
         {streaming && (
           <span
             role="status"

@@ -1,0 +1,44 @@
+{
+  "question": "Which Atlas services handle payroll, document storage, onboarding, message queuing, identity checks and reporting? Name each service.",
+  "model": "gemini-embedding-2",
+  "expected": [
+    0,
+    3,
+    7,
+    11,
+    12,
+    13
+  ],
+  "hybrid": [
+    13,
+    3,
+    12,
+    11,
+    0
+  ],
+  "graph": [
+    13,
+    3,
+    12,
+    15,
+    11,
+    0,
+    7
+  ],
+  "extra": [
+    15,
+    7
+  ],
+  "citations": [
+    11,
+    12,
+    13,
+    0,
+    3,
+    7
+  ],
+  "added_citations": [
+    7
+  ],
+  "exact": true
+}

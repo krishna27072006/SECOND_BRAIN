@@ -8,6 +8,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from .ai import dialogue, embeddings
+from .graph.expand import augment
 from .models import Chunk, Document
 from .schemas import Passage
 
@@ -188,7 +189,15 @@ def coverage(db, workspace, ids):
 
 
 def retrieve(
-    db, workspace, ids, question, previous="", *, broad=False, previous_answer=""
+    db,
+    workspace,
+    ids,
+    question,
+    previous="",
+    *,
+    broad=False,
+    previous_answer="",
+    graph=True,
 ):
     if broad:
         passages = coverage(db, workspace, ids)
@@ -239,6 +248,9 @@ def retrieve(
         ).subquery()
         per_doc = db.scalars(select(ranked.c.id).where(ranked.c.pos == 1)).all()
         best = list(dict.fromkeys([*per_doc, *ranking]))[: max(count, len(per_doc))]
+    added = set()
+    if graph and not broad:
+        best, added = augment(db, workspace, scope, query, best, ranking)
     limit = min(4000, CONTEXT_CHARS // max(1, len(best)))
     data = db.execute(
         select(
@@ -269,6 +281,7 @@ def retrieve(
             source_type=kind,
             seconds=seconds,
             cue_times=times,
+            graph_added=key in added,
             content=content[:limit],
         )
         for key, doc, title, page, url, kind, seconds, times, content in data

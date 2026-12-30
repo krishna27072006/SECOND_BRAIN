@@ -160,3 +160,60 @@ def test_graph_rate_recovery(client, monkeypatch):
     assert client.get(G + "/status").json()["counts"] == {"empty": 1, "failed": 1}
     assert all(client.get(D + "/" + i).json()["status"] == "completed" for i in (a, b))
     assert client.post(G + "/generate").json()["queued"] == 1
+
+
+def test_scoped_expansion_and_citation(client, monkeypatch):
+    from uuid import UUID
+
+    from sqlalchemy import select
+    from sqlalchemy.exc import SQLAlchemyError
+    from test_library import fake
+
+    from app import ingestion, retrieval
+    from app.ai import answers, embeddings
+    from app.graph import expand, jobs
+    from app.models import Chunk, Document
+
+    a, b = map(UUID, setup_graph(client, monkeypatch))
+    client.post(G + "/generate")
+    for _ in range(2):
+        token, spans = jobs.claim()
+        jobs.publish(token, spans, validate(Extraction.model_validate(DATA), spans))
+    monkeypatch.setattr(embeddings, "embed", lambda texts, query: fake(texts))
+    with ingestion.sessions() as db:
+        w = db.get(Document, a).workspace_id
+        ca = db.scalar(select(Chunk.id).where(Chunk.document_id == a))
+        cb = db.scalar(select(Chunk.id).where(Chunk.document_id == b))
+        monkeypatch.setattr(retrieval, "semantic", lambda *args: [ca])
+        monkeypatch.setattr(retrieval, "keywords", lambda *args: [])
+        question = "How does ML use labeled data?"
+        hits = retrieval.retrieve(db, w, [], question)
+        assert [h.chunk_id for h in hits] == [ca, cb]
+        assert not hits[0].graph_added and hits[1].graph_added
+        passages = answers.excerpts(hits)
+        cited = answers.verified([answers.Proof(id="S2.1")], passages)
+        assert cited[0].graph_added and cited[0].quote in hits[1].content
+        assert len(retrieval.retrieve(db, w, [a], question)) == 1
+        assert len(retrieval.retrieve(db, w, [], question, graph=False)) == 1
+        assert len(retrieval.retrieve(db, w, [], "Price of tea?")) == 1
+        from test_chat import ask
+
+        from app.ai import provider
+
+        async def cite(system, payload, schema):
+            yield '{"evidence":[{"id":"S2.1"}],"answer":"Labeled data.","suggestions":[]}'
+
+        monkeypatch.setattr(provider, "generate", cite)
+        event = ask(client, question=question)[-1]
+        assert event["sources"][0]["graph_added"]
+        assert event["sources"][0]["document_id"] == str(b)
+        assert (
+            client.get("/api/v1/conversations/" + event["thread"]["id"]).json()[
+                "messages"
+            ][-1]["sources"]
+            == event["sources"]
+        )
+        monkeypatch.setattr(
+            expand, "extra", lambda *a: (_ for _ in ()).throw(SQLAlchemyError())
+        )
+        assert len(retrieval.retrieve(db, w, [], question)) == 1

@@ -101,3 +101,62 @@ test("Graph filters, relationship evidence, neighborhood and mobile inspection",
   await expect(canvas.locator(".react-flow__edge").first()).toBeVisible();
   await capture("mobile");
 });
+
+test("Graph toggle and indication follow the cited evidence", async ({
+  page,
+  context,
+}) => {
+  const res = await context.request.post("/api/v1/auth/register", {
+    headers: { Origin: "http://localhost:3000" },
+    data: {
+      email: randomUUID() + "@example.com",
+      password: randomUUID(),
+      name: "Riley Chen",
+    },
+  });
+  expect(res.ok()).toBeTruthy();
+  await page.route("**/api/v1/chat", (route) => {
+    const { graph, question } = route.request().postDataJSON();
+    const events = [
+      { type: "delta", text: "Evidence" },
+      {
+        type: "done",
+        thread: { id: randomUUID(), title: "Test" },
+        sources: [
+          {
+            title: "Reference",
+            source_type: "note",
+            quote: "Evidence",
+            document_id: randomUUID(),
+            chunk_id: randomUUID(),
+            graph_added: graph && question !== "Baseline only",
+          },
+        ],
+        suggestions: [],
+      },
+    ];
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: events.map((e) => "data: " + JSON.stringify(e) + "\n\n").join(""),
+    });
+  });
+  await page.goto("/chat");
+  const toggle = page.getByRole("button", { name: "Graph-enhanced retrieval" });
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  const box = page.getByLabel("Message", { exact: true });
+  await box.fill("Explain");
+  await box.press("Enter");
+  const indicator = page.getByText("Knowledge graph enhanced", { exact: true });
+  await expect(indicator).toHaveCount(1);
+  await box.fill("Baseline only");
+  await box.press("Enter");
+  await expect(page.locator(".answer")).toHaveCount(2);
+  await expect(indicator).toHaveCount(1);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await box.fill("Explain again");
+  await box.press("Enter");
+  await expect(page.locator(".answer")).toHaveCount(3);
+  await expect(indicator).toHaveCount(1);
+});

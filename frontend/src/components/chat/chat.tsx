@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {
+  Network,
   ArrowUp,
   ArrowUpRight,
   BookOpen,
@@ -48,6 +49,7 @@ export default function Chat() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
   const [ids, setIds] = useState<string[]>([]);
+  const [graph, setGraph] = useState(true);
   const [draft, setDraft] = useState("");
   const [replacing, setReplacing] = useState(false);
   const [pending, setPending] = useState("");
@@ -192,6 +194,7 @@ export default function Chat() {
       current?.id,
       [...selection].sort(),
       regenerate?.id,
+      graph,
     ]);
     if (attempt.current?.key !== key)
       attempt.current = { key, id: crypto.randomUUID() };
@@ -212,6 +215,7 @@ export default function Chat() {
         attempt.current.id,
         abort.signal,
         regenerate?.id,
+        graph,
       )) {
         if (event.type === "status") setStatus(event.text);
         if (event.type === "delta") {
@@ -549,6 +553,27 @@ export default function Chat() {
               >
                 <BookOpen size={15} className="text-accent" />
                 <span className="truncate">{scope}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={graph}
+                aria-label="Graph-enhanced retrieval"
+                title={
+                  graph
+                    ? "Use relevant graph evidence when available"
+                    : "Graph retrieval off"
+                }
+                disabled={busy}
+                onClick={() => setGraph(!graph)}
+                className={
+                  "inline-flex shrink-0 gap-1.5 items-center px-2 h-9 border rounded-lg text-xs " +
+                  (graph
+                    ? "bg-accent/10 border-accent/30 text-accent"
+                    : "text-muted hover:bg-raised")
+                }
+              >
+                <Network size={15} />
+                <span className="hidden sm:inline">Graph</span>
               </button>
               {ids.length > 0 && (
                 <button

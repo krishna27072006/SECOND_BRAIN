@@ -161,7 +161,10 @@ export default function Canvas({
       onPaneClick={() => select()}
       onNodeDoubleClick={(_, n) => select({ id: n.id, edge: false })}
       fitView
-      fitViewOptions={{ padding: {top:68,bottom:40,left:58,right:24}, maxZoom: 1.12 }}
+      fitViewOptions={{
+        padding: { top: 68, bottom: 40, left: 58, right: 24 },
+        maxZoom: 1.12,
+      }}
       nodesConnectable={false}
       minZoom={0.15}
       maxZoom={2}
@@ -172,7 +175,10 @@ export default function Canvas({
       <Background gap={22} size={1.3} color="#343939" />
       <Controls
         showInteractive={false}
-        fitViewOptions={{ padding: {top:68,bottom:40,left:58,right:24}, maxZoom: 1.12 }}
+        fitViewOptions={{
+          padding: { top: 68, bottom: 40, left: 58, right: 24 },
+          maxZoom: 1.12,
+        }}
       />
     </ReactFlow>
   );
