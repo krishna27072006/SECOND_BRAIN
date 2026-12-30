@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr = SecretStr("")
     gemini_chat_model: str = "gemini-3.1-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-2"
+    graph_auto: bool = True
+    graph_chunks: int = Field(6, ge=1, le=12)
+    graph_batch: int = Field(10, ge=1, le=25)
     max_pdf_mb: int = Field(10, ge=1, le=15)
     chunk_size: int = Field(800, ge=64, le=1500)
     chunk_overlap: int = Field(100, ge=0)

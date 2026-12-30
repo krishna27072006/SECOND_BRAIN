@@ -171,3 +171,11 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 
 - Confirmed GitHub main matched local checkpoint D (4f0dc38), including the provider, migration 009 and tests. Staged release scan returned zero findings. Automatic imports worked for all three requested videos. Account billing was not queried. Existing captions and provider availability still determine coverage.
 - Next action is manual review. Leave the local services running and wait for explicit approval before Phase 5.
+
+# Phase 5
+
+## A · Foundation
+
+- Verified clean 4.3 baseline ab1d7f0, reviewed project graph requirements, docs, auth, ingestion and citation paths. Added models, migration 010, settings, graph/extract.py and test_graph.py. Composite foreign keys bind workspace, document, chunk and graph facts. Literal entity mentions and directed predicates must occur in server-owned spans. Acronyms require written context.
+- Applied 010, Alembic check and Ruff passed. Targeted extraction test passed including unsupported relation rejection and alias ambiguity. Semantic validation is conservative and cannot prove entailment.
+- Next action is B, durable background claims, evidence replacement and scoped APIs.

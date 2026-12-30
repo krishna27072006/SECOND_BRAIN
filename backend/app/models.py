@@ -4,9 +4,11 @@ from uuid import UUID, uuid4
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     ARRAY,
+    CheckConstraint,
     Computed,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     String,
     UniqueConstraint,
@@ -79,8 +81,11 @@ class Document(Record, Base):
     body: Mapped[str | None]
     status: Mapped[str] = mapped_column(default="pending")
     error: Mapped[str | None]
+    graph_status: Mapped[str] = mapped_column(server_default="idle", index=True)
+    graph_error: Mapped[str | None]
     chunk_count: Mapped[int] = mapped_column(default=0)
     __table_args__ = (
+        UniqueConstraint("workspace_id", "id", name="uq_workspace_document"),
         UniqueConstraint("workspace_id", "content_hash"),
         UniqueConstraint("workspace_id", "source_url", name="uq_resource_url"),
     )
@@ -113,6 +118,7 @@ class Chunk(Record, Base):
     )
     embedding: Mapped[list[float]] = mapped_column(Vector())
     __table_args__ = (
+        UniqueConstraint("document_id", "id", name="uq_document_chunk"),
         UniqueConstraint("document_id", "position"),
         Index("ix_chunks_fts", "search_vector", postgresql_using="gin"),
     )
@@ -142,3 +148,69 @@ class Message(Record, Base):
     suggestions: Mapped[list[str]] = mapped_column(JSONB, default=list)
     document_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), default=list)
     __table_args__ = (UniqueConstraint("conversation_id", "position"),)
+
+
+class Entity(Record, Base):
+    __tablename__ = "graph_entities"
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE")
+    )
+    name: Mapped[str]
+    normalized: Mapped[str]
+    kind: Mapped[str]
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("workspace_id", "normalized", "kind"),
+    )
+
+
+def scoped(column, table):
+    return ForeignKeyConstraint(
+        ["workspace_id", column],
+        [table + ".workspace_id", table + ".id"],
+        ondelete="CASCADE",
+    )
+
+
+class Relation(Record, Base):
+    __tablename__ = "graph_relations"
+    workspace_id: Mapped[UUID]
+    source: Mapped[UUID]
+    target: Mapped[UUID]
+    kind: Mapped[str]
+    __table_args__ = (
+        scoped("source", "graph_entities"),
+        scoped("target", "graph_entities"),
+        CheckConstraint("source <> target"),
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("workspace_id", "source", "target", "kind"),
+        Index("ix_relation_target", "workspace_id", "target"),
+    )
+
+
+class Evidence(Record, Base):
+    __tablename__ = "graph_evidence"
+    workspace_id: Mapped[UUID]
+    document_id: Mapped[UUID]
+    chunk_id: Mapped[UUID]
+    entity_id: Mapped[UUID | None]
+    relation_id: Mapped[UUID | None]
+    quote: Mapped[str]
+    mention: Mapped[str | None]
+    seconds: Mapped[int | None]
+    model: Mapped[str]
+    __table_args__ = (
+        scoped("document_id", "documents"),
+        scoped("entity_id", "graph_entities"),
+        scoped("relation_id", "graph_relations"),
+        ForeignKeyConstraint(
+            ["document_id", "chunk_id"],
+            ["document_chunks.document_id", "document_chunks.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("num_nonnulls(entity_id,relation_id)=1"),
+        Index("ix_proof_doc", "document_id", "chunk_id"),
+        Index("ix_proof_chunk", "workspace_id", "chunk_id"),
+        Index("ix_proof_node", "workspace_id", "entity_id"),
+        Index("ix_proof_link", "workspace_id", "relation_id"),
+    )
