@@ -18,6 +18,7 @@ def client(monkeypatch, tmp_path):
     from app import ingestion
 
     monkeypatch.setattr(settings, "storage_dir", tmp_path)
+    monkeypatch.setattr(settings, "supadata_request_limit", 0)
     limiter.reset()
     with engine.connect() as conn:
         transaction = conn.begin()

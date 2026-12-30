@@ -142,3 +142,9 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Reviewed baseline c3580ca, project documents, schema, single worker, caption parsing and tests. Existing .env.example placeholder is reserved for checkpoint B.
 - Updated backend/app/services/video.py and backend/tests/test_provider.py. Publisher failures now fall through a provider callback. Explicit imports and cached transcripts retain precedence. Confirmed YouTube access restrictions and the library's undocumented client. Skip direct integration. Supadata documents native-only timed retrieval.
 - Ruff passed. Local PostgreSQL tests passed 22 with the opt-in live source test deferred. Next action is B, server-side native requests, usage reservations and failure tests.
+
+## B · Native Supadata integration
+
+- Added services/supadata.py, config and example settings, TranscriptRequest model and migration 009, worker and retry handling. Existing successful transcripts are reused by the worker. Reserve each request against a shared rolling limit before network I/O. A two-minute cooldown prevents repeated immediate retries. No direct media, generation, translation or payment operations.
+- Verified key presence without output. Applied 009 and passed Alembic check. Ruff and 38 tests passed, one live test deferred. Updated conftest, test_provider and test_sources to prevent accidental live charges, cover async jobs, status errors, malformed/absent cues, timeouts, deletion and cache reuse.
+- Next action is C, timestamp paste improvements, assistance actions and UI coverage. Live URL-only checks are pending.

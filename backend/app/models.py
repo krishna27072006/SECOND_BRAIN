@@ -90,6 +90,13 @@ class Document(Record, Base):
         return (self.source_info or {}).get("progress")
 
 
+class TranscriptRequest(Record, Base):
+    __tablename__ = "transcript_requests"
+    document_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="SET NULL")
+    )
+
+
 class Chunk(Record, Base):
     cue_times: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
     __tablename__ = "document_chunks"

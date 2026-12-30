@@ -15,10 +15,11 @@ from .config import settings
 from .database import engine
 from .models import Chunk, Document
 from .reembed import ensure_compatible, lock_writes
+from .services import supadata
 from .services.progress import Progress
 from .services.public_web import ImportProblem, article
 from .services.storage import location, pdf_lock
-from .services.video import metadata, transcript
+from .services.video import AssistanceRequired, metadata, transcript
 
 sessions = sessionmaker(engine, expire_on_commit=False)
 ACTIVE = ("pending", "processing")
@@ -163,6 +164,7 @@ def process(document_id: UUID):
     if doc is None:
         return
     progress = Progress(sessions, document_id) if doc.source_type == "youtube" else None
+    assistance = False
     stored = []
     message = "Could not read the source. Check the original and retry."
     try:
@@ -190,9 +192,18 @@ def process(document_id: UUID):
                         current.source_info = info
                         if title and info.get("auto_title"):
                             current.title = title
-                progress("Detecting available captions")
+                progress(
+                    "Searching for available captions"
+                    if not doc.body
+                    else "Reading saved transcript"
+                )
                 meta, segments = transcript(
-                    doc.source_url, doc.body, info.get("captions_url"), info, progress
+                    doc.source_url,
+                    doc.body,
+                    info.get("captions_url"),
+                    info,
+                    progress,
+                    fallback=lambda url, meta: supadata.retrieve(url, meta, progress),
                 )
             raw = meta.pop("_raw", None)
             pieces = extract(doc, segments, meta.pop("_offsets", None), stored)
@@ -264,6 +275,7 @@ def process(document_id: UUID):
         if getattr(exc.orig, "sqlstate", None) == "23505":
             message = "This content is already in your library."
     except (ImportProblem, ExtractionError) as exc:
+        assistance = isinstance(exc, AssistanceRequired)
         message = str(exc)
     except Exception as exc:  # noqa: BLE001 - provider errors must not expose document text or credentials
         if getattr(exc, "code", None) == 429:
@@ -281,7 +293,9 @@ def process(document_id: UUID):
                 failed.source_info = {
                     **failed.source_info,
                     "progress": progress.snapshot(
-                        "Failed", last.get("processed", 0), last.get("total")
+                        "Transcript assistance required" if assistance else "Failed",
+                        last.get("processed", 0),
+                        last.get("total"),
                     ),
                 }
             failed.status = "failed"

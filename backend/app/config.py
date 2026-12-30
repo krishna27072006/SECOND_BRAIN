@@ -24,6 +24,8 @@ class Settings(BaseSettings):
 
     storage_dir: Path = Path(__file__).resolve().parents[1] / "storage"
     embedding_provider: Literal["local", "gemini"] = "gemini"
+    supadata_api_key: SecretStr = SecretStr("")
+    supadata_request_limit: int = Field(90, ge=0, le=100)
     gemini_api_key: SecretStr = SecretStr("")
     gemini_chat_model: str = "gemini-3.1-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-2"

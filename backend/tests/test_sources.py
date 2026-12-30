@@ -490,3 +490,49 @@ def test_interrupted_batch_resume(reader, monkeypatch):
     assert batches == [16, 16, 16, 4]
     ingestion.process(result["id"])
     assert len(batches) == 4
+
+
+def test_supadata_reservations_and_cache(reader, monkeypatch):
+    from pydantic import SecretStr
+    from sqlalchemy import func, select
+
+    from app import ingestion
+    from app.config import settings
+    from app.models import TranscriptRequest
+    from app.services import supadata
+
+    with ingestion.sessions() as db:
+        before = db.scalar(select(func.count()).select_from(TranscriptRequest))
+    monkeypatch.setattr(settings, "supadata_api_key", SecretStr("fixture-only"))
+    monkeypatch.setattr(settings, "supadata_request_limit", before + 2)
+    calls = []
+
+    def request(*args):
+        calls.append(1)
+        if len(calls) == 1:
+            raise TimeoutError
+        return {"content": [{"text": "A new idea", "offset": 1500}], "lang": "en"}
+
+    monkeypatch.setattr(supadata, "request", request)
+    path = add(reader, WATCH, "youtube")
+    assert (
+        reader.get(path).json()["progress"]["stage"] == "Transcript assistance required"
+    )
+    assert reader.post(path + "/retry").status_code == 202
+    assert "two minutes" in reader.get(path).json()["error"]
+    original = embeddings.embed
+    monkeypatch.setattr(
+        embeddings, "embed", lambda *a: (_ for _ in ()).throw(TimeoutError())
+    )
+    path = add(reader, "https://youtu.be/abcdefghijk", "youtube")
+    assert reader.get(path).json()["status"] == "failed"
+    monkeypatch.setattr(embeddings, "embed", original)
+    assert reader.post(path + "/retry").status_code == 202
+    result = reader.get(path).json()
+    assert result["status"] == "completed" and result["source_info"][
+        "transcript"
+    ].startswith("Supadata")
+    reader.delete(path)
+    other = add(reader, "https://youtu.be/abcdefghijl", "youtube")
+    assert "allowance" in reader.get(other).json()["error"]
+    assert len(calls) == 2

@@ -229,7 +229,19 @@ def retry(
         db.execute(delete(Chunk).where(Chunk.document_id == doc.id))
         doc.body = data.transcript
         doc.source_info = {
-            "auto_title": doc.source_info.get("auto_title", False),
+            **{
+                k: v
+                for k, v in doc.source_info.items()
+                if k
+                in (
+                    "auto_title",
+                    "author",
+                    "publisher",
+                    "video_title",
+                    "thumbnail",
+                    "preferred_language",
+                )
+            },
             "captions_url": captions_link(data),
         }
     if doc.source_type == "youtube" and data and data.preferred_language:
