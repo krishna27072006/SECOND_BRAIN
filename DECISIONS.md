@@ -73,3 +73,10 @@ A long publisher import encountered a provider failure after 96 of 227 chunks. S
 - Use source snippets as descriptions. A model can misinterpret an excerpt even when the literal predicate is present. Always inspect the original. The graph is a retrieval hint and cannot supply independent proof.
 - Keep one hop optional and enable the indicator only for verified citations from additional passages. Preserve the measured results even when latency increases or the evidence set stays unchanged.
 - Defer optional 3D to Phase 8. A WebGL view would add a second layout and picking system, mobile performance constraints and a separate keyboard-accessibility path. The bounded 2D view already supports exploration, source inspection and keyboard-accessible lists.
+
+## Phase 5.1
+
+- Keep Flash-Lite configurable and avoid automatic model switching. Flash 3.6 did not complete the full paired run. Fixed-evidence comparisons separate prompt behavior from retrieval. Exact quotations cannot prove every inference.
+- Use the existing database for project-local quotas and durable processing state. Cache only bounded vectors and digests in memory. A deleted resource cannot be returned through this cache. Reuse requires identical input in the same workspace and profile.
+- Replace uniform graph sampling with region coverage and explicit incremental passes. Preserve evidence constraints when sources are sparse. A new graph pass needs generation quota only. No graph-wide automatic backfill or 3D renderer.
+- Arctic Silver supersedes the emerald accent. Semantic colors indicate success, pending work and errors. React Flow uses a bounded layout computed once per view, with no continuously ticking simulation.

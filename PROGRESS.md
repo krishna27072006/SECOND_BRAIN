@@ -224,3 +224,6 @@ Migration 012 backfills proven chunk IDs. Graph jobs sample by region and relati
 
 ## Phase 5.1 D — Arctic Silver and verification
 Updated globals, brand, graph edges and styles, library, buttons and screenshots. Checked production Edge 11/11 with isolated local embeddings and live generation. Restored normal API and removed isolated schema. Final graph geometry and interface 4/4 plus real graph demo 1/1. Backend 82 passed, four live tests skipped following provider daily embedding quota. Ruff, pip check, Alembic 012, ESLint, TypeScript, build passed. Hindi and missing-evidence smoke checks passed. Live graph smoke 6/9 labelled links, all returned links correct. Four low npm advisories. Next scan repository and publish main.
+
+## Phase 5.1 release
+Checkpoints 1e365d2, 5da976c, eb174b4 and 90f2152. Updated README, architecture, decisions, tasks and evaluation notes. Initial credential and path scan returned zero findings. Do not change embedding profiles. Next verify staged and historic objects, fast-forward main, confirm remote hash and check application health. Stop at 5.1.

@@ -2,9 +2,9 @@
 
 SecondBrain is a personal knowledge library for asking questions across PDFs, notes, websites and YouTube transcripts. Its goal is to make generated answers easy to check. Open a source card to read the supporting quote, see the surrounding passage and open the cited page, article or video segment.
 
-**Phase 5** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
+**Phase 5.1** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
 
-![Three-way comparison and grouped references](docs/screenshots/comparison.png)
+![Arctic Silver dashboard](docs/screenshots/silver-dashboard.png)
 
 ## What works
 
@@ -13,13 +13,13 @@ SecondBrain is a personal knowledge library for asking questions across PDFs, no
 - **Resource previews** with cached Gemini summaries, key concepts, takeaways and related sources from the same workspace.
 - **Knowledge Graph** with a searchable React Flow map, source-backed connections, one-hop exploration and optional chat expansion.
 - **AI Chat** with library-wide or document-specific questions, streamed Markdown, adaptive comparisons and notes, highlighted code, KaTeX math, copy, stop, regeneration of the latest response, follow-ups, inline citations and grouped passage previews and an insufficient-evidence response.
-- **Conversation history** with automatic saving, renaming and deletion. Desktop and mobile layouts share charcoal and emerald controls, keyboard navigation and reduced-motion support.
+- **Conversation history** with automatic saving, renaming and deletion. Desktop and mobile layouts share Arctic Silver controls, keyboard navigation and reduced-motion support.
 
 | Library | Source preview |
 | --- | --- |
-| ![Knowledge library](docs/screenshots/sources.png) | ![Cited PDF excerpt](docs/screenshots/chat-preview.png) |
+| ![Knowledge library](docs/screenshots/silver-library.png) | ![Graph evidence](docs/screenshots/graph-evidence.png) |
 
-[View mobile chat](docs/screenshots/chat-mobile.png) · [Try the new chat view](docs/screenshots/chat-start.png)
+[View mobile chat](docs/screenshots/chat-mobile.png) · [Try the new chat view](docs/screenshots/silver-chat.png)
 
 ## Architecture and stack
 
@@ -80,7 +80,9 @@ python -c "import secrets; print(secrets.token_hex(32))"
 | JWT_SECRET, SESSION_MINUTES | At least 32 characters for signing. Sessions default to 60 minutes. Rotation invalidates all sessions. |
 | APP_ORIGIN, COOKIE_SECURE | Exact browser origin http://localhost:3000 for local HTTP. Enable secure cookies for HTTPS. |
 | API_ORIGIN | Next.js server environment at build and runtime. Default http://127.0.0.1:8000. The verified setup uses 8001. |
-| GRAPH_AUTO, GRAPH_CHUNKS, GRAPH_BATCH | Automatic generation for new resources (true), sampled chunks per resource (6, range 1–12), manual queue batch (10, range 1–25). |
+| GEMINI_EMBED_RPM, GEMINI_EMBED_TPM, GEMINI_EMBED_RPD | Local embedding caps of 75 inputs/minute, 24,000 estimated tokens/minute and 850 inputs/Pacific day |
+| GEMINI_CHAT_RPM | 12 generation requests/minute per configured model across chat, summaries and graph jobs |
+| GRAPH_AUTO, GRAPH_CHUNKS, GRAPH_BATCH | Automatic generation for new resources (true), sampled chunks per pass (9, range 1–12), manual queue batch (10, range 1–25). |
 | SUPADATA_API_KEY, SUPADATA_REQUEST_LIMIT | Optional server key. Default 90 initial native requests per rolling 31 days across the installation. Use 0 to disable. |
 | GEMINI_API_KEY, GEMINI_CHAT_MODEL | Server-only key and configurable generation model, default gemini-3.1-flash-lite. Check [provider pricing](https://ai.google.dev/gemini-api/docs/pricing) before running live tests. |
 | EMBEDDING_PROVIDER, GEMINI_EMBEDDING_MODEL | Default gemini with gemini-embedding-2 at 768 dimensions. See [embedding guidance](https://ai.google.dev/gemini-api/docs/embeddings). |
@@ -137,8 +139,6 @@ In **Add resource**, choose **Website** and import [Introduction to Web Accessib
 
 With Docker Desktop running and Compose v2 installed, configure .env as above and run `docker compose up --build` from the root. This configuration targets PostgreSQL 17 with pgvector, API port 8000, web port 3000 and host database port 5433. It creates separate volumes. Use `docker compose down` to stop. This path has not been verified.
 
-## Testing and evaluation
-
 ## Knowledge graph
 
 ![Knowledge graph with source evidence](docs/screenshots/graph-evidence.png)
@@ -149,6 +149,14 @@ With Docker Desktop running and Compose v2 installed, configure .env as above an
 4. In **AI Chat**, leave **Graph** enabled for bounded expansion when relevant. The **Knowledge graph enhanced** indicator means a verified citation came from an added passage. A graph match alone does not trigger it. Toggle Graph off to use hybrid retrieval alone.
 
 [Workspace view](docs/screenshots/graph-workspace.png) · [Mobile filters](docs/screenshots/graph-mobile.png) · [Evaluation](backend/evaluation/README.md#phase-5)
+
+### Phase 5.1
+
+Run Alembic through 012 before starting the API. No embedding rebuild is required. Select **Resources → Enrich** on a sampled resource with remaining chunks to run another bounded pass. **Hide isolated** limits results to entities with relationships in the selected scope. A neighbor may be on a different page. Use **Explore neighbors** to focus on one entity.
+
+Chat adapts its depth to the request. Try asking how two concepts interact, then request a detailed explanation. The default `GEMINI_CHAT_MODEL=gemini-3.1-flash-lite` remains the tested fallback. Restore this value and restart if another model is unreliable. Embedding 2 stays at 768 dimensions. [Evaluation notes](backend/evaluation/README.md#phase-51) compare three configurations and two equal-budget graph tests.
+
+The [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) apply per project. Daily limits reset at midnight Pacific time. Verify your own [AI Studio limits](https://aistudio.google.com/rate-limit). The application cannot see other clients or calls before tracking started. Its conservative local thresholds can stop work early. A quota failure preserves completed batches. Retry after capacity returns.
 
 ### Phase 5 verification
 
@@ -232,4 +240,8 @@ Both methods returned the same expected-source ranks. Hybrid retrieval took 4.11
 
 ## Roadmap
 
-Phases 1 through 5 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries, related resources and evidence-backed graph exploration. Long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).
+Phases 1 through 5.1 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries, related resources and evidence-backed graph exploration. Long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).
+
+## Phase 5.1 verification
+
+82 backend tests passed. Four opt-in provider tests were skipped after the daily embedding quota error. All 11 Edge workflows passed against an isolated schema with local embeddings and live Gemini generation. The final routing adjustment passed four graph and interface checks plus a separate real graph inspection. A live Hindi answer cited the expected passage and a missing fact produced no citations. A nine-fact extraction returned six correct relationships. [Paired results](backend/evaluation/README.md#phase-51) show no aggregate Recall@5 improvement. Production npm audit reported four low-severity findings in the math rendering dependency chain.

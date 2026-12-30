@@ -120,3 +120,12 @@ Use the API and web launch commands in [README](README.md) with the existing con
 - [x] Integrate optional one-hop retrieval and citation-based indication. Preserve the original 12-case comparison and publish the separate six-fact diagnostic.
 - [x] Verify a live PDF, note, WAI website and video graph. Defer optional 3D until Phase 8.
 - Await manual review. No follow-on phase has been started.
+
+## Phase 5.1 completed
+
+- [x] A · Compare three Gemini configurations on common evidence and refine adaptive answers and follow-ups.
+- [x] B · Scope reusable vectors, persist batch progress and share conservative PostgreSQL rate controls.
+- [x] C · Improve evidence sampling, support enrichment, add connected filtering and organic navigation, and compare equal retrieval budgets.
+- [x] D · Apply Arctic Silver, validate production browser workflows and refresh screenshots.
+
+Open verification limits include daily Gemini embedding quota, project-specific limits behind sign-in and four low-severity npm findings. No model migration or Phase 6 work.

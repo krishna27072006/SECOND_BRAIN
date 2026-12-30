@@ -36,3 +36,21 @@ No gain in recall or rank was measured. Expansion cost 15.365 ms on average in t
 Run `.venv/Scripts/python -m evaluation.graph_probe` to reproduce [the diagnostic](graph-probe.json). It calls production retrieval on the same labelled corpus with a new question about six Atlas functions. The five initial passages excluded Cedar, the reporting service. The expanded context also included Comet, a logging service that was unnecessary. Gemini cited all six required passages exactly, including Cedar, and omitted Comet. At rank five the expanded order contained only four relevant results versus five in the baseline. The benefit was coverage in a seven-passage context. This diagnostic was designed after the main run and is excluded from the benchmark. It does not compare equal passage counts.
 
 The independent live workspace used a test note, PDF, public WAI article and WAI video. One web accessibility entity was supported by all four. A Hindi question returned verified evidence from a PDF, note and a video cue at 69 s. The inspected live questions did not require extra graph passages.
+
+## Phase 5.1
+
+Four questions used the same six synthetic excerpts. The second turn received its configuration's previous answer when available. The baseline used bb475ff. The revised prompt is at 1e365d2. See the quality-*.json records for exact answers and references. These are single observations with no independent grading or claims of statistical significance.
+
+| Configuration | Completed | Mean seconds for successes | Reported total tokens for successes |
+| --- | ---: | ---: | ---: |
+| Flash-Lite baseline | 4/4 | 2.29 | 6,818 |
+| Flash-Lite revised | 4/4 | 2.67 | 6,574 |
+| 3.6 Flash revised | 0/4 then 2/4 | 13.43 | 3,338 |
+
+Flash returned one 503 and three timeouts, then two successes, another 503 and a timeout. Failed calls have unknown consumption. Both models were available via the models API and listed on the [Gemini free-tier pricing page](https://ai.google.dev/gemini-api/docs/pricing). Exact project caps require authenticated AI Studio access. Historical user-reported embedding peaks were 96/100 RPM, 28,180/30,000 TPM and 977/1,000 RPD.
+
+The baseline already identified the ML/DL subset relationship. The revision used 43 words instead of 75 and explained learned edges, shapes and objects versus designed features. The six-concept baseline grouped topics in a short table. The revision connected applications and limitations across five excerpts in 307 words versus 111 across three. The follow-up added site transfer and bias monitoring to the jobs and electricity discussion. It still repeated some points. Its initial wording about predictive models overstates an author's forecast. Both successful Flash answers qualified predictions, with no decisive quality advantage. All ten successful responses had exact matching excerpt text. This checks provenance, not entailment. No confirmed truncation was observed.
+
+Run `python -m evaluation.paired` with local weights. Each arm takes five slots with all fixture passages short enough to fit. The 12 saved Gemini hybrid top fives were replayed with all labelled chunks eligible and no original tail ranking. Both scored 0.7083 Recall@1, 1.0 Recall@5 and 1.0 MRR. The separate fresh local model run scored 0.5833, 0.9167 and 0.8814 in both arms. One graph addition did not change aggregate recall. Replay latency excludes ranking. A new Gemini run (`python -m evaluation.graph --equal`) hit daily embedding quota. The original Phase 5 results are unchanged.
+
+A live extraction smoke test used sample(chunks, 9) on the 16 original FACTS in order with one sentence per chunk. Flash-Lite produced eight unique validated entities and six links. All six matched the sampled source, predicate class and target labels. Three sampled links were missed. These simple sentences are not a representative accuracy benchmark.
