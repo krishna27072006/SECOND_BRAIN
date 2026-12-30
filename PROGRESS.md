@@ -227,3 +227,6 @@ Updated globals, brand, graph edges and styles, library, buttons and screenshots
 
 ## Phase 5.1 release
 Checkpoints 1e365d2, 5da976c, eb174b4 and 90f2152. Updated README, architecture, decisions, tasks and evaluation notes. Initial credential and path scan returned zero findings. Do not change embedding profiles. Next verify staged and historic objects, fast-forward main, confirm remote hash and check application health. Stop at 5.1.
+
+## Phase 5.1 handoff
+GitHub main verified at 043fe93 with both migrations, evaluations and screenshots after a clean scan of 658 objects. Login and database-backed health both returned 200. Only the pre-existing generated frontend/AGENTS.md remains untracked. Next action is manual review at /graph and /chat after the embedding quota resets. No further phase started.
