@@ -129,3 +129,8 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Public source rerun completed summary but timed out on chat. Added one explicit UI retry for timeout alerts in frontend/tests/sources.spec.ts. Final public-source test passed in 34.5 s with both website and timestamp links. All eight passed across runs. Rechecked ESLint and TypeScript. Updated README.md. Intermittent provider latency remains.
 - Preliminary staged and history scan found zero issues. Verified HTTP 200 on chat, proxied and direct health, listeners on 3000, 8001 and 5434.
 - Next action is to scan the updated index, commit, push main and compare the fetched revision.
+
+## D · Published
+
+- Pushed through 311a8af on main and fetched the same revision. Confirmed migration 008, processing and caption services, three screenshots and this log in the published tree. No local_transcripts files are tracked. Final pre-publication scan found zero issues.
+- Phase 4.2 stops here. Automatic discovery for both exact videos remains unavailable. Provider timeouts may require Retry. Next action is manual review in /library and /chat. Await explicit approval before Phase 5.
