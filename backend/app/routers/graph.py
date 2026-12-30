@@ -159,7 +159,15 @@ def graph(
             )
         )
     rows = db.scalars(
-        nodes.order_by(Entity.normalized, Entity.id).offset(offset).limit(limit + 1)
+        nodes.order_by(
+            edges.where(or_(Relation.source == Entity.id, Relation.target == Entity.id))
+            .exists()
+            .desc(),
+            Entity.normalized,
+            Entity.id,
+        )
+        .offset(offset)
+        .limit(limit + 1)
     ).all()
     visible = ([focus] if center else []) + list(rows[:limit])
     ids = [e.id for e in visible]

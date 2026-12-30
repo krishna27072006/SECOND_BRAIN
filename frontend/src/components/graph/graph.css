@@ -1,0 +1,66 @@
+.knowledge .react-flow.dark {
+  --xy-background-color: #111413;
+  --xy-controls-button-background-color: #1b201f;
+  --xy-controls-button-color: #e3eae7;
+  --xy-controls-button-background-color-hover: #293330;
+  --xy-controls-button-border-color: #39443e;
+  --xy-attribution-background-color: #17191a;
+}
+.knowledge .react-flow__attribution a {
+  color: #adbcb6;
+}
+.knowledge .react-flow__node-default {
+  width: 210px;
+  height: 82px;
+  padding: 10px 14px;
+  background: #1a1e1d;
+  color: #f1f4f3;
+  text-align: left;
+  border: 1px solid #404a46;
+  border-radius: 13px;
+  box-shadow: 0 5px 14px #0002;
+  transition:
+    border-color 0.18s,
+    opacity 0.18s,
+    background-color 0.18s;
+}
+.knowledge .react-flow__node-default:is(:hover, :focus, .chosen) {
+  border-color: #62d5a5;
+  background: #193029;
+}
+.knowledge .react-flow__node-default.neighbor {
+  border-color: #4c9279;
+}
+.knowledge .react-flow__node-default.quiet:not(:hover, :focus) {
+  opacity: 0.65;
+}
+.knowledge .react-flow__handle {
+  background: #609781;
+  border: none;
+}
+.knowledge .react-flow__controls-button {
+  width: 34px;
+  height: 34px;
+}
+.knowledge .react-flow__edge-textwrapper {
+  cursor: pointer;
+}
+.knowledge .react-flow__edge-text {
+  pointer-events: none;
+}
+.knowledge .react-flow__edge:focus .react-flow__edge-path {
+  stroke: #62d5a5;
+}
+.knowledge .react-flow__controls {
+  border-radius: 9px;
+  overflow: hidden;
+}
+.knowledge .react-flow__edge-interaction {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .knowledge * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

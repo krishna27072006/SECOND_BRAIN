@@ -185,3 +185,9 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Added graph/jobs.py, routers/graph.py, lifecycle hooks, settings examples and tests. A single worker claims queued documents. Manual generation and explicit rebuilds accept bounded batches. Retry/recovery preserve existing evidence until atomic replacement. Note edits and deletion prune unsupported facts. Scoped filters, search, neighborhood, detail and status APIs are paginated.
 - Three targeted PostgreSQL tests passed including shared-source deletion, cross-workspace requests, retry and interrupted claim recovery. Ruff passed. Old documents remain idle. No live graph requests yet.
 - Next action is C, build React Flow and Dagre UI, verify it with a disposable four-resource workspace.
+
+## C · Graph interface
+
+- Added graph route, shell link, React Flow and Dagre, component packing, controls, filters, paged resource jobs, confirmation for rebuild, neighborhood and evidence inspector, preview and tests. Prioritize connected entities before isolates. Captured three reviewed images of disposable data.
+- Live workspace reached 21 entities / 7 distinct relationships. PDF 7/3, note 7/4, WAI video 8/1 and WAI page 4/0. The page succeeded on retry after a temporary failure. Screen readers → uses → alternative text had both PDF and note evidence. Some labels have multiple types and remain separate. TypeScript, lint, desktop and mobile Edge plus axe passed. No real user graph was generated. Local test login is in ignored .test-review/graph-test.json.
+- Next action is D, one-hop scoped retrieval, selective badges and paired evaluation.
