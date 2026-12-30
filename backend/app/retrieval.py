@@ -60,7 +60,9 @@ def semantic(db, scope, vector):
 
 
 def keywords(db, scope, question):
-    terms = list(dict.fromkeys(re.findall(r"[\w-]+", question.lower())))[:40]
+    terms = list(dict.fromkeys(re.findall(r"[\w\u0900-\u097F-]+", question.lower())))[
+        :40
+    ]
     if not terms:
         return []
     query = func.websearch_to_tsquery("english", " OR ".join(terms))
@@ -74,10 +76,6 @@ def keywords(db, scope, question):
 
 CONTEXT_CHARS = 24000
 SAMPLES = 36
-FOLLOW = re.compile(
-    r"\b(it|they|its|their|that|those|this|them|above|more|previous|elaborate|expand|simpler|again|why|continue)\b",
-    re.IGNORECASE,
-)
 BROAD = re.compile(
     r"\b(summari[sz]\w*|summary|overview|recap|takeaways?|outline|synopsis|gist|highlights?|tldr|tl;dr)\b"
     r"|\b(key|main|important|central|essential|major)\s+(points?|ideas?|concepts?|themes?|lessons?|findings?)\b"
@@ -196,21 +194,37 @@ def retrieve(
         passages = coverage(db, workspace, ids)
         if passages is not None:
             return passages
-    query = question
-    if previous and (dialogue.continuation(question) or FOLLOW.search(question)):
-        query = (
-            previous[:450]
-            + "\n"
-            + previous_answer[:500]
-            + "\n"
-            + dialogue.normalized(question)
-        )
+    query = dialogue.rewrite(question, previous, previous_answer)
     model, rows = embeddings.embed([query], query=True)
     if model != embeddings.profile()[0]:
         raise ValueError("Query model mismatch")
     scope = candidates(db, workspace, ids, rows[0])
     ranking = fuse(semantic(db, scope, rows[0]), keywords(db, scope, query))
     count = {"brief": 4, "standard": TOP_K, "expanded": 8}[dialogue.depth(question)]
+    if dialogue.depth(question) == "expanded":
+        # Retain top results and favor fresh contexts over overlapping neighbors.
+        count = 10
+        if len(ranking) > count:
+            neighbors = db.execute(
+                scope.add_columns(Chunk.document_id, Chunk.position).where(
+                    Chunk.id.in_(ranking)
+                )
+            )
+            docs, positions = {}, {}
+            for chunk_id, doc_id, pos in neighbors:
+                docs[chunk_id], positions[chunk_id] = doc_id, pos
+            diverse = []
+            for key in ranking:
+                if key in docs and (
+                    len(diverse) < 3
+                    or all(
+                        docs[key] != docs[old]
+                        or abs(positions[key] - positions[old]) > 1
+                        for old in diverse
+                    )
+                ):
+                    diverse.append(key)
+            ranking = list(dict.fromkeys(diverse + ranking))
     best = ranking[:count]
     if len(ids) > 1:
         # Reserve one semantic candidate per selected document, even if a

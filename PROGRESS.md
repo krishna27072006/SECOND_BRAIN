@@ -94,3 +94,9 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Added migration 008, progress service and changes to models, ingestion, captions, retrieval, answers, document routes and schemas. Updated library, resource dialog and document types. Saved cue offsets locate the start of cited excerpts. Video jobs commit stages and batch counts and cache source material for retries. Stages record elapsed time separately.
 - Applied revision 008 and passed Alembic check. Source suite passed 20 tests with one opt-in test deferred, including retry without a second download. Ruff, TypeScript and ESLint passed. The browser refresh and full duration measurements remain for D.
 - A local ignore rule appeared during work. Keep private exports out of Git. Next action is C, refining educational retrieval, generation and citation layout.
+
+## C · Educational answers and references
+
+- Updated ai/dialogue.py, ai/answers.py, retrieval.py, routers/chat.py, test_chat.py and response.tsx. Added topic retention for all-subject requests, explicit reference lookup, richer mechanism prompts and diversified deeper retrieval under the existing context cap. Grouped adjacent reference buttons. Preserved model, token ceilings and excerpt validation.
+- Chat suite passed 24 deterministic tests with the provider check deferred. TypeScript passed. Seven live turns covered all concepts, but shortening initially re-expanded the subject. After narrowing revisions to the previous answer, a repeat reduced the ML-only answer from 55 to 25 whitespace-separated tokens and correctly returned to all three for limitations.
+- Next action is D, real multilingual and podcast evaluation, browser screenshots, complete regressions, documentation and secure publication.

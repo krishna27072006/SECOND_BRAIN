@@ -11,7 +11,10 @@ tabular format point points item option first second third fourth continue stopp
 left off where previous response answer it this them those they that these above why
 how please can could would you give me make show tell with in the a an and of for as
 to no i mean go on from us your last down break like actually about using some into
-just"""
+just all three both each technology technologies concept concepts
+use cases real-world time how work works practical limitations strengths disadvantages
+benefits drawbacks real-world applications two four use-case relationships simpler
+mechanism mechanisms process does do happens section sections"""
 STYLE = frozenset(STYLE_WORDS.split())
 
 
@@ -35,6 +38,13 @@ def continuation(text):
     words = set(re.findall(r"[\w-]+", normalized(text)))
     return bool(words) and (
         not words - STYLE
+        or bool(
+            re.search(
+                r"\b(?:all (?:three|of them)|each (?:concept|technology)|(?:first|second|third|fourth) (?:concept|section|point|item))\b",
+                text,
+                re.IGNORECASE,
+            )
+        )
         or bool(
             words
             & {
@@ -63,10 +73,14 @@ def topic(history):
 
 def depth(text):
     q = normalized(text)
+    if re.search("संक्षेप|छोटा|कम शब्द", q):
+        return "brief"
+    if re.search("विस्तार|गहराई|उदाहरण", q):
+        return "expanded"
     if re.search(r"\b(brief\w*|short\w*|concise|tldr|one sentence)\b", q):
         return "brief"
     if re.search(
-        r"\b(deeper|deeply|deep dive|detail\w*|notes|technical|thorough\w*|step.by.step|in depth|elaborate)\b",
+        r"\b(deeper|deeply|deep dive|how (?:they|it) works?|limitations?|use cases?|mechanisms?|detail\w*|notes|technical|thorough\w*|step.by.step|in depth|elaborate)\b",
         q,
     ):
         return "expanded"
@@ -80,15 +94,57 @@ def budget(question, chars):
 
 def layout(question):
     q = normalized(question)
-    if re.search(r"\b(table|tabular)\b", q) or (
+    if re.search(r"\b(table|tabular)\b|तालिका", q) or (
         depth(q) == "standard"
         and re.search(r"\b(compare|versus|vs|different|differences?|distinguish)\b", q)
     ):
         return "table"
-    if re.search(r"\b(steps?|examples?|numbered)\b", q):
+    if (
+        re.search(r"\b(steps?|examples?|numbered|use cases?)\b", q)
+        and "deeper" not in q
+    ):
         return "numbered"
     if depth(q) == "expanded" or re.search(
         r"\b(summary|summari[sz]\w*|takeaways)\b", q
     ):
         return "sections"
     return "paragraphs"
+
+
+def focus(question, previous):
+    """Use the actual referenced row, heading or list item when identifiable."""
+    ref = re.search(
+        r"\b(first|second|third|fourth|1st|2nd|3rd|4th)\s+(?:concept|point|section|step|item|row|example)\b",
+        question,
+        re.IGNORECASE,
+    )
+    if not ref:
+        return ""
+    i = ["first", "second", "third", "fourth", "1st", "2nd", "3rd", "4th"].index(
+        ref[1].lower()
+    ) % 4
+    for pattern in (r"^\| \*\*(.+?)\*\* \| (.+?)\|$", r"^### (.+)$", r"^\d+\. (.+)$"):
+        matches = list(re.finditer(pattern, previous, re.MULTILINE))
+        if len(matches) > i:
+            return matches[i][0][:350]
+    return ""
+
+
+def rewrite(question, topic, previous):
+    query = question
+    if topic:
+        target = focus(question, previous)
+        headings = re.findall(r"(?m)^(?:### |\| \*\*|\d+\. \*\*)([^*\n|]+)", previous)
+        subject = target or " ".join(headings[:8]) or previous[:350]
+        query = f"{topic[:450]}\n{subject[:450]}\n{question}"
+    if depth(question) == "expanded" and question.isascii():
+        query += "\nmechanism process inputs outcomes applications constraints"
+    return re.sub(r"\[\[\d+\]\]", "", query)
+
+
+def narrow_revision(question, history):
+    if not history or depth(question) != "brief" or not continuation(question):
+        return False
+    return not re.search(
+        r"\b(all|each|both|three|compare|table)\b", question, re.IGNORECASE
+    )

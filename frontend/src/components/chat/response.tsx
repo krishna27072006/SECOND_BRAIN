@@ -32,15 +32,17 @@ function references() {
         child.type !== "text"
           ? [child]
           : child.value
-              .split(/(\[\[\d+\]\])/)
+              .split(/(\[\[\d+\]\](?:[ \t]*\[\[\d+\]\])*)/)
               .filter(Boolean)
               .map((value) =>
-                /^\[\[\d+\]\]$/.test(value)
+                /^\[\[\d+\]\]/.test(value)
                   ? {
                       type: "element",
                       tagName: "sup",
                       properties: {},
-                      children: [{ type: "text", value: value.slice(2, -2) }],
+                      children: [
+                        { type: "text", value: value.match(/\d+/g)!.join(",") },
+                      ],
                     }
                   : { type: "text", value },
               ),
@@ -170,21 +172,26 @@ export function Response({
           unwrapDisallowed
           components={{
             sup: ({ children }) => {
-              const n = Number(children),
-                source = turn.sources[n - 1];
-              if (!source && !streaming) return null;
+              const refs = String(children).split(",").map(Number);
               return (
-                <sup>
-                  <button
-                    type="button"
-                    className="inline-flex items-center justify-center align-middle h-6 min-w-6 mx-0.5 px-1 rounded-md leading-none text-[11px] font-medium text-accent bg-accent/10 hover:bg-accent/20"
-                    aria-label={"Citation " + n}
-                    title={source?.title}
-                    disabled={!source}
-                    onClick={() => preview(source)}
-                  >
-                    {n}
-                  </button>
+                <sup className="inline-flex align-middle gap-px rounded-md bg-accent/10 whitespace-nowrap">
+                  {refs.map((n) => {
+                    const source = turn.sources[n - 1];
+                    if (!source && !streaming) return null;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        className="inline-flex items-center justify-center min-w-[18px] h-5 px-0.5 rounded leading-none text-[11px] font-medium text-accent hover:bg-accent/20 pointer-coarse:min-w-6 pointer-coarse:h-6"
+                        aria-label={"Citation " + n}
+                        title={source?.title}
+                        disabled={!source}
+                        onClick={() => preview(source)}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
                 </sup>
               );
             },

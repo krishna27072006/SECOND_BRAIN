@@ -436,3 +436,35 @@ def test_structured_stream_and_regenerate(reader, monkeypatch):
     )
     assert events[-1]["status"] == 502 and not any(e["type"] == "delta" for e in events)
     assert reader.get(THREADS + "/" + key).json()["messages"][-1]["content"] == answer
+
+
+def test_educational_followup_rewrite():
+    from app.ai import dialogue
+
+    subject = "What is AI vs ML vs DL?"
+    history = [{"role": "user", "text": subject}]
+    for follow in [
+        "Give a deeper explanation of all three.",
+        "Give practical real-world use cases and explain how they work.",
+        "Compare them in a table.",
+        "Explain the second concept in simple words.",
+        "Give me a shorter explanation.",
+        "Explain the limitations of each technology.",
+    ]:
+        assert dialogue.continuation(follow)
+        history.append({"role": "user", "text": follow})
+        assert dialogue.topic(history) == subject
+    table = "| **One** | north |\n| **Two** | south |"
+    assert "south" in dialogue.rewrite(
+        "Explain the second concept in simple words.", subject, table
+    )
+    assert (
+        dialogue.depth("Give practical real-world use cases and explain how they work.")
+        == "expanded"
+    )
+    assert dialogue.layout("How does a bicycle work?") == "paragraphs"
+
+    assert dialogue.narrow_revision("Give me a shorter explanation.", history)
+    assert not dialogue.narrow_revision(
+        "Give a brief explanation of all three.", history
+    )

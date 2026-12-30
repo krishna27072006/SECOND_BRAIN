@@ -321,6 +321,8 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
             )
     previous = dialogue.topic(recent) if dialogue.continuation(data.question) else ""
     previous_answer = recent[-1]["text"] if recent else ""
+    if dialogue.narrow_revision(data.question, recent):
+        previous = previous_answer[:450]
     broad = retrieval.overview(previous or data.question)
     db.commit()
 
