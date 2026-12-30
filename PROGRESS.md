@@ -206,3 +206,9 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 
 - Final production Edge run passed 9/11 together. PDF/chat and comparison workflows passed unchanged in isolation (30.9 s and 28.8 s). A timeout and temporary provider error affected the first run. Both graph workflows and accessibility checks passed. No high/critical production npm audit findings. Four low-severity findings remain in the unchanged math dependency chain. The recommended forced downgrade is unrelated to this phase.
 - Next action is to verify normal API startup, scan the final staged tree and publish the release.
+
+
+## E · Published for manual review
+
+- Verified GitHub main at 74b5c09 after a fast-forward from ab1d7f0. Confirmed migration, graph page, expansion code, benchmark, diagnostic and screenshot in the fetched tree. Normal API settings restored. Live production browser smoke test passed against the saved demo in 5.4 s. Final staged and history scan returned zero findings. Next.js generated frontend/AGENTS.md remains local and untracked.
+- Phase 5 is complete. Next action is manual review of /graph and /chat. Wait for approval before any follow-on work.
