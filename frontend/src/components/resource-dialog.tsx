@@ -261,6 +261,8 @@ export default function ResourceDialog({
                 detail.source_info.author,
                 detail.source_info.published,
                 detail.source_info.transcript,
+                detail.source_info.timed === false &&
+                  "No timestamps • citations open the video",
                 detail.source_info.language &&
                   "Language " +
                     detail.source_info.language +
@@ -283,6 +285,12 @@ export default function ResourceDialog({
               )}
             </div>
           )}
+          {item.progress?.stage === "Transcript assistance required" &&
+            item.status === "failed" && (
+              <h3 className="mt-4 font-medium">
+                Transcript assistance required
+              </h3>
+            )}
           {item.error && (
             <p role="alert" className="mt-5 text-danger">
               {item.error}
@@ -439,7 +447,7 @@ export default function ResourceDialog({
               <p className="text-xs text-muted leading-5">
                 {kind === "website"
                   ? "Use a public article that can be read without signing in."
-                  : "We check supported publisher catalogs for captions. For other videos, attach captions or paste a transcript."}
+                  : "We check publishers first, then Supadata if configured. Attach your own captions to skip automatic lookup."}
               </p>
               {kind === "youtube" && <TranscriptFields />}
             </div>

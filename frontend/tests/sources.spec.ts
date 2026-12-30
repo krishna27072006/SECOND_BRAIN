@@ -143,3 +143,93 @@ test("Public article, publisher transcript, summaries, related resources and cit
       ).ok(),
     ).toBeTruthy();
 });
+
+test("Paste and upload captions on mobile, retry in place and keep timestamps", async ({
+  page,
+  context,
+}) => {
+  test.skip(!process.env.LIVE_SOURCES, "Requires public websites and Gemini");
+  test.setTimeout(220000);
+  page.setDefaultTimeout(8000);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/register");
+  await page.getByLabel("Name", { exact: true }).fill("Riley Chen");
+  await page.getByLabel("Email address").fill(randomUUID() + "@example.com");
+  await page.getByLabel("Password", { exact: true }).fill(randomUUID());
+  await button("Create account").click();
+  await button("Open menu").click();
+  await page.getByRole("link", { name: "Knowledge Library" }).click();
+
+  const video = "https://www.youtube.com/watch?v=20SHvU2PKsM";
+  const dialog = page.getByRole("dialog");
+  const row = (text: string) =>
+    page.getByRole("button", { name: new RegExp(text + " .*completed", "i") });
+  const link = page.getByRole("link", { name: "Add resource" });
+
+  const title = "Accessible controls";
+  await link.click();
+  await dialog.getByRole("button", { name: "YouTube", exact: true }).click();
+  await page.getByLabel("YouTube URL").fill(video);
+  await page.getByLabel("Title", { exact: true }).fill(title);
+  await dialog.getByText("Add captions or transcript", { exact: true }).click();
+  const paste = dialog.getByLabel("Transcript", { exact: true });
+  await paste.fill("[]");
+  await button("Import video").click();
+  await page
+    .getByRole("button", { name: /Accessible controls .*failed/i })
+    .click();
+  await expect(dialog.getByRole("link", { name: /Tactiq/ })).toHaveAttribute(
+    "href",
+    "https://tactiq.io/tools/youtube-transcript",
+  );
+  await expect(
+    dialog.getByRole("link", { name: /Open YouTube/ }),
+  ).toHaveAttribute("href", video);
+  await audit(page);
+  await paste.fill(
+    "(0:08) Keyboard controls help people navigate.\n1:20 — Captions convey speech.",
+  );
+  await button("Retry").click();
+  await expect(row(title)).toBeVisible({ timeout: 60000 });
+  await row(title).click();
+  await expect(
+    dialog.getByRole("link", { name: "Watch at 1:20" }),
+  ).toHaveAttribute("href", video + "&t=80s");
+  await button("Close resource").click();
+  const docs = async () =>
+    await (await context.request.get("/api/v1/documents")).json();
+  const remove = async () => {
+    const items = await docs();
+    expect(items).toHaveLength(1);
+    expect(
+      (
+        await context.request.delete("/api/v1/documents/" + items[0].id, {
+          headers: { Origin: "http://localhost:3000" },
+        })
+      ).ok(),
+    ).toBeTruthy();
+  };
+  await remove();
+  await page.reload();
+  await link.click();
+  await dialog.getByRole("button", { name: "YouTube", exact: true }).click();
+  await page.getByLabel("YouTube URL").fill(video);
+  await page.getByLabel("Title", { exact: true }).fill(title);
+  await dialog.getByText("Add captions or transcript", { exact: true }).click();
+  const note = "Screen readers announce accessible controls.";
+  await dialog
+    .getByLabel(/Caption file/)
+    .setInputFiles({
+      name: "controls.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from(note),
+    });
+  await expect(paste).toHaveValue(note);
+  await button("Import video").click();
+  await expect(row(title)).toBeVisible({ timeout: 60000 });
+  await row(title).click();
+  await expect(dialog.getByText(/No timestamps/)).toBeVisible();
+  await remove();
+});

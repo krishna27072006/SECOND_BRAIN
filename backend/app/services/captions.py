@@ -123,9 +123,17 @@ def parse(text, info, key=None):
                 break
     else:
         for line in text.splitlines():
-            stamp = STAMP.match(line.strip())
+            # Pasted captions may have parenthesized timestamps, dashes,
+            # or a separate timestamp line. Never infer an absent cue time.
+            line = re.sub(r"^[-•]\s+(?=[\[(]?\d+:)", "", line.strip())
+            line = re.sub(
+                r"^[\[(]?(\d{1,3}:\d{2}(?::\d{2})?(?:[.,]\d+)?)(?:[\])]\s*|\s*[-–—:]\s*|\s+)",
+                r"\1 ",
+                line,
+            )
+            stamp = STAMP.match(line)
             if stamp:
-                cues.append(Cue(seconds(stamp), stamp[5]))
+                cues.append(Cue(seconds(stamp), re.sub(r"^[-–—:]\s*", "", stamp[5])))
             elif cues:
                 cues[-1].text += " " + line.strip()
         if not cues and text:

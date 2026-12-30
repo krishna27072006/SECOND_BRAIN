@@ -148,3 +148,10 @@ Read the latest entry first when resuming. Phase 5 is out of scope.
 - Added services/supadata.py, config and example settings, TranscriptRequest model and migration 009, worker and retry handling. Existing successful transcripts are reused by the worker. Reserve each request against a shared rolling limit before network I/O. A two-minute cooldown prevents repeated immediate retries. No direct media, generation, translation or payment operations.
 - Verified key presence without output. Applied 009 and passed Alembic check. Ruff and 38 tests passed, one live test deferred. Updated conftest, test_provider and test_sources to prevent accidental live charges, cover async jobs, status errors, malformed/absent cues, timeouts, deletion and cache reuse.
 - Next action is C, timestamp paste improvements, assistance actions and UI coverage. Live URL-only checks are pending.
+
+## C · Assisted UI and early live results
+
+- Updated captions.py, test_provider.py, sources.tsx, resource-dialog.tsx, resource-insights.tsx, documents.ts and sources.spec.ts for Tactiq, timestamp paste formats, untimed notices and mobile retry. Ruff and 39 source tests passed with one live workflow deferred. ESLint, TypeScript and production build passed. API and web restarted. Corrected mobile test navigation and dialog name.
+- Three URL-only native requests returned en 3790/87, hi 318/27 and en 170/17 segments/chunks. Supadata seconds 4.491, 2.701, 3.048. End-to-end 19.208, 69.298 (embedding backoff), 5.862. Each duplicate returned 409 and each summary and cached read returned 200. Real Gemini answers validated 3, 4 and 5 references respectively against original cues. No local exports used. Ledger count 3.
+- Next action is to finish mobile verification and run full regression checks. Avoid repeating the three requests.
+- Final mobile workflow passed in 11.1 s including axe, Tactiq and video links, failed-input retry, exact 80 s deep link and an untimed file import. Next action is D, full regression and publication.

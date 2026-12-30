@@ -65,9 +65,7 @@ export function TranscriptFields({
           defaultValue={preferred ?? ""}
           className="mt-2"
         >
-          <option value="">
-            Automatic (English, Hindi, then available tracks)
-          </option>
+          <option value="">Automatic (available captions)</option>
           {Object.entries({
             en: "English",
             hi: "Hindi",
@@ -98,16 +96,30 @@ export function TranscriptFields({
           Add captions or transcript
         </summary>
         <p className="text-xs text-muted mt-3 leading-5">
-          Use captions you have permission to import. If YouTube offers
-          &ldquo;Show transcript&rdquo; in the video description, copy the text
-          with timestamps and paste it below. Alternatively, choose a file or
-          public link.
+          Copy an authorized transcript from YouTube’s “Show transcript” panel
+          or Tactiq. Keep timestamps for links to exact moments. Untimed text
+          links to the video only.
+        </p>
+        <Origin
+          url="https://tactiq.io/tools/youtube-transcript"
+          label="Open Tactiq transcript tool"
+        />
+        <p className="text-xs text-muted">
+          Paste below or choose a file or public caption URL.{" "}
+          {retry && "Then select Retry to keep this resource."}
         </p>
         <label className="block mt-3">
           Caption URL
           <input
             type="url"
             name="captions_url"
+            onInput={(e) =>
+              (
+                e.currentTarget.form?.elements.namedItem(
+                  "caption_file",
+                ) as HTMLInputElement
+              )?.setCustomValidity("")
+            }
             maxLength={2048}
             placeholder="Public VTT, SRT or publisher page"
           />
@@ -115,6 +127,7 @@ export function TranscriptFields({
         <label className="block mt-3">
           Caption file (VTT, SRT, TXT or JSON)
           <input
+            name="caption_file"
             type="file"
             accept=".vtt,.srt,.txt,.json"
             onChange={async (e) => {
@@ -127,9 +140,12 @@ export function TranscriptFields({
                 "transcript",
               ) as HTMLTextAreaElement;
               try {
+                target.value = "";
+                input.setCustomValidity("Reading captions…");
                 if (file.size > 4000000) throw Error();
                 const text = await file.text();
                 if (text.length > 1000000 || !text.trim()) throw Error();
+                input.setCustomValidity("");
                 target.value = text;
                 (
                   form.elements.namedItem("captions_url") as HTMLInputElement
@@ -140,7 +156,6 @@ export function TranscriptFields({
                   "Choose a readable transcript up to 1,000,000 characters.",
                 );
                 input.reportValidity();
-                input.setCustomValidity("");
               }
             }}
           />
@@ -150,6 +165,13 @@ export function TranscriptFields({
           <textarea
             rows={4}
             name="transcript"
+            onInput={(e) =>
+              (
+                e.currentTarget.form?.elements.namedItem(
+                  "caption_file",
+                ) as HTMLInputElement
+              )?.setCustomValidity("")
+            }
             maxLength={1000000}
             placeholder={"0:00 Introduction…\n1:15 Main topic…"}
           />

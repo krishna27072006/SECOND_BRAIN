@@ -30,6 +30,7 @@ export type Detail = Resource & {
     published?: string;
     captions_url?: string;
     transcript?: string;
+    timed?: boolean;
   } | null;
   summary?: { text: string; sources: import("./chat").Source[] } | null;
   preview: { seconds?: number | null; page: number | null; content: string }[];

@@ -116,3 +116,16 @@ def test_invalid_or_absent(transport, data):
     with pytest.raises(video.ImportProblem):
         supadata.retrieve(URL, {}, Mock())
     assert transport.call_count == 1
+
+
+def test_pasted_timestamp_styles():
+    text = (
+        "• (0:02) First\n[01:03.250]Second\ncontinued\n00:02:00 — Third\n2:30\nFourth"
+    )
+    assert video.timeline(text) == [
+        (2, "First"),
+        (63, "Second continued"),
+        (120, "Third"),
+        (150, "Fourth"),
+    ]
+    assert video.timeline("A line without time") == [(None, "A line without time")]

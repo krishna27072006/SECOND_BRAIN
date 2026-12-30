@@ -86,7 +86,7 @@ export function ResourceInsights({
             )}
             <span aria-live="polite">
               {pending
-                ? "Summarizing…"
+                ? "Generating summary…"
                 : problem
                   ? "Retry summary"
                   : "Generate summary"}
