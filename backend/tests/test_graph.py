@@ -325,3 +325,16 @@ def test_component_order():
     assert {e.id for e in ordered[:3]} == {0, 4, 2}
     assert len(ordered) == 5
     assert len(components(rows, links, False)) == 6
+
+
+def test_direction_and_predicate_boundaries():
+    def facts(predicate):
+        fact = {**DATA["relationships"][0], "predicate": predicate}
+        result = Extraction.model_validate({"entities": [], "relationships": [fact]})
+        return validate(
+            result, {1: (1, f"Machine Learning {predicate} labeled data.", None)}
+        )[1]
+
+    assert not facts("causes")
+    source, target, kind, _ = next(iter(facts("is used by")))
+    assert (source[0], kind, target[0]) == ("labeled data", "USES", "machine learning")

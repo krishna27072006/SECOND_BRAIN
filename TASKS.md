@@ -129,3 +129,12 @@ Use the API and web launch commands in [README](README.md) with the existing con
 - [x] D · Apply Arctic Silver, validate production browser workflows and refresh screenshots.
 
 Open verification limits include daily Gemini embedding quota, project-specific limits behind sign-in and four low-severity npm findings. No model migration or Phase 6 work.
+
+## Phase 5.2 completed
+
+- [x] A · Reconcile derived graph identities and proof records, improve evidence selection and predicate checks.
+- [x] B · Group neighborhoods, report totals, route labels, replace native confirmation, trace expansion and citations.
+- [x] C · Refine explanations and multi-topic follow-ups with paired live checks.
+- [x] D · Verify backend, browser, production build, dependencies and documentation. See PROGRESS.md for release status.
+
+The equal-budget benchmark showed no recall improvement. Manual review is next. Phase 6 remains unstarted.

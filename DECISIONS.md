@@ -80,3 +80,10 @@ A long publisher import encountered a provider failure after 96 of 227 chunks. S
 - Use the existing database for project-local quotas and durable processing state. Cache only bounded vectors and digests in memory. A deleted resource cannot be returned through this cache. Reuse requires identical input in the same workspace and profile.
 - Replace uniform graph sampling with region coverage and explicit incremental passes. Preserve evidence constraints when sources are sparse. A new graph pass needs generation quota only. No graph-wide automatic backfill or 3D renderer.
 - Arctic Silver supersedes the emerald accent. Semantic colors indicate success, pending work and errors. React Flow uses a bounded layout computed once per view, with no continuously ticking simulation.
+
+## Phase 5.2
+
+- Normalize only compatible categories, explicit unique initialisms and observed regular singular/plural pairs. Avoid similarity-only joins. A shared spelling can still have more than one meaning, and contradictory later alias definitions require review.
+- Prefer fewer supported links over speculative product dependency claims. Retain original proof text and locations during reconciliation. No full regeneration or vector migration.
+- Keep hybrid anchors, traverse at most one hop, and compare five passage slots in each benchmark arm. Measure whether the model actually cited additions separately.
+- Reserve numbering for an explicit format or steps. A broad follow-up must preserve the subjects of the prior comparison. Preserve qualifying terms and distinguish examples from general requirements.

@@ -215,7 +215,7 @@ def validate(result, spans):
         # Reject an English label that conflicts with the selected predicate.
         patterns = {
             "IS_A": r"\b(is|are|was|were|type|kind|form|subset|class|example)\b",
-            "USES": r"us(e|es|ed|ing)|employ|leverag|utiliz|appl|incorporat",
+            "USES": r"\b(?:us(?:e|es|ed|ing)\b|employ|leverag|utiliz|appl|incorporat)",
             "PART_OF": r"part|component|belong|subset|within|member|section",
             "DEPENDS_ON": r"depend|rel(y|ies)|require|need|based|built",
             "DEVELOPED_BY": r"develop|creat|invent|design|introduc|propos|build|built|made",
@@ -237,9 +237,32 @@ def validate(result, spans):
             "with",
         }:
             continue
+        # Reverse only explicit passive roles, never the development attribution.
+        passive = {
+            "USES": "used",
+            "SUPPORTS": "supported",
+            "CAUSES": "caused",
+            "DEPENDS_ON": "required",
+        }
+        reverse = False
+        if fact.kind in passive:
+            verb = passive[fact.kind]
+            reverse = bool(
+                re.search(rf"\b{verb}\s+by\b", fact.predicate, re.IGNORECASE)
+            )
+            if not reverse and re.search(rf"\b{verb}\s+by\b", quote, re.IGNORECASE):
+                continue
+        if (
+            fact.kind == "DEVELOPED_BY"
+            and not re.search(r"\bby\b", fact.predicate, re.IGNORECASE)
+            and fact.predicate.isascii()
+        ):
+            continue
         for pair, term in [(left, fact.source), (right, fact.target)]:
             nodes.setdefault((pair[0], fact.passage), (pair[1], term.name))
         a, b = left[0], right[0]
+        if reverse:
+            a, b = b, a
         if fact.kind in ("RELATED_TO", "COMPARES_WITH") and a > b:
             a, b = b, a
         links[a, b, fact.kind, fact.passage] = True

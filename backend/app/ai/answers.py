@@ -226,7 +226,7 @@ async def answer(question, history, hits, *, broad=False, summary=False):
                 and payload["depth"] in ("expanded", "comprehensive")
             ):
                 payload["task"] = (
-                    "Continue the prior explanation without repeating its overview. Develop a new mechanism using a concrete supported example, then explain its limit. If the evidence is exhausted, identify the gap."
+                    "Deepen the entire recent_topic. Unless referenced_item narrows it, explicitly name and connect EVERY supported subject of the prior question, even those in earlier table rows. Trace how their mechanisms differ through an example. Give a new supported detail and a limitation. Do not repeat the overview. Identify evidence gaps."
                 )
             payload["layout"] = layout
             payload["intent"] = (
@@ -250,6 +250,7 @@ Use labels sparingly for genuine changes of topic. A compact flow diagram with a
 when the source describes a process. Never imply that every relationship is a subset.
 Prefer the smallest sufficient evidence set per point, usually one or two IDs. Split independent
 claims at natural boundaries. Avoid restating the same evidence in consecutive blocks.
+Keep quantifiers such as 'often', 'may' and 'some' intact. Do not turn an example into a requirement.
 Preserve the scope of each technical claim: distinguish a particular architecture or training
 stage from a property of the entire family. Never infer a guarantee from an enabling mechanism.
 If a connection requires an inference, name it and state the supporting premises. Leave unsupported

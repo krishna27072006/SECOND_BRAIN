@@ -2,7 +2,7 @@
 
 SecondBrain is a personal knowledge library for asking questions across PDFs, notes, websites and YouTube transcripts. Its goal is to make generated answers easy to check. Open a source card to read the supporting quote, see the surrounding passage and open the cited page, article or video segment.
 
-**Phase 5.1** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
+**Phase 5.2** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
 
 ![Arctic Silver dashboard](docs/screenshots/silver-dashboard.png)
 
@@ -150,6 +150,14 @@ With Docker Desktop running and Compose v2 installed, configure .env as above an
 
 [Workspace view](docs/screenshots/graph-workspace.png) · [Mobile filters](docs/screenshots/graph-mobile.png) · [Evaluation](backend/evaluation/README.md#phase-5)
 
+### Phase 5.2
+
+Graph publication reconciles equivalent technical terms within each workspace. To update an older installation without rebuilding or sending material to Gemini, stop the API, back up PostgreSQL and run `python -m app.graph.canonical` from the backend environment. This one-time data repair consolidates derived graph IDs and retains source evidence. No schema changes beyond 012 are required.
+
+The workspace count shows all entities and links. View counts describe the visible page. Connected neighborhoods are grouped before pagination. Use **Explore neighbors** when a component crosses the page boundary. The rebuild dialog describes replacement and can be dismissed with Escape.
+
+Chat favors a direct opening. Explicit steps and numbered lists retain numbering. A deeper explanation uses the previous topic and its scope. [Phase 5.2 results](backend/evaluation/README.md#phase-52) cover the changed behavior and limitations.
+
 ### Phase 5.1
 
 Run Alembic through 012 before starting the API. No embedding rebuild is required. Select **Resources → Enrich** on a sampled resource with remaining chunks to run another bounded pass. **Hide isolated** limits results to entities with relationships in the selected scope. A neighbor may be on a different page. Use **Explore neighbors** to focus on one entity.
@@ -240,7 +248,7 @@ Both methods returned the same expected-source ranks. Hybrid retrieval took 4.11
 
 ## Roadmap
 
-Phases 1 through 5.1 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries, related resources and evidence-backed graph exploration. Long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).
+Phases 1 through 5.2 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries, related resources and evidence-backed graph exploration. Long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).
 
 ## Phase 5.1 verification
 
