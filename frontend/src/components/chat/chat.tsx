@@ -438,7 +438,12 @@ export default function Chat() {
                         turn={turn}
                         preview={preview}
                         regenerate={
-                          turn.id && i === turns.length - 1 && !busy
+                          turn.id &&
+                          !/^(please\s+)?remember\s+that\s/i.test(
+                            turns[i - 1]?.content ?? "",
+                          ) &&
+                          i === turns.length - 1 &&
+                          !busy
                             ? () => send(turns[i - 1].content, turn)
                             : undefined
                         }
@@ -607,8 +612,8 @@ export default function Chat() {
             </div>
           </form>
           <p className="text-center text-[11px] mt-2 text-subtle">
-            Gemini receives your question, recent chat and relevant excerpts.
-            Check answers against sources.
+            Gemini receives recent chat, excerpts and relevant enabled memories.
+            Use “Remember that…” to save.
           </p>
         </div>
       </div>

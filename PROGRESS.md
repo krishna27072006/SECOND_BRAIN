@@ -248,3 +248,6 @@ Verified GitHub main at 21f8503 after a connection reset and successful fast-for
 
 ## Phase 6 A
 Migration 013 and memory router, chat transaction and answer context integrated. Manual and explicit requests only. Suggestions are unsaved drafts. Enabled retrieval supplies at most three scoped memories, separately from document proof. Schema and Ruff clean. Chat/memory tests 29 passed, one live opt-in skipped. Model switch skips incompatible saved vectors. Next build /memory management and navigation.
+
+## Phase 6 B
+Added /memory, shell navigation, chat save guidance and management dialogs for search, filtering, editing, deletion, opt-in draft review, origin and retrieval. TypeScript and ESLint passed. Added intelligence.spec.ts for desktop/mobile verification during production run. Next implement scoped insights and validated citations.

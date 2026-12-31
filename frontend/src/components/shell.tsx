@@ -3,6 +3,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Library from "./library";
 import dynamic from "next/dynamic";
+const Memory = dynamic(() => import("./memory"));
 const KnowledgeGraph = dynamic(() => import("./graph/graph"), {
   loading: () => (
     <div
@@ -23,6 +24,7 @@ const Chat = dynamic(() => import("./chat/chat"), {
 });
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  Brain,
   Network,
   BookOpen,
   MessageSquareText,
@@ -58,6 +60,7 @@ const links = [
   ["Knowledge Library", "/library", BookOpen],
   ["AI Chat", "/chat", MessageSquareText],
   ["Knowledge Graph", "/graph", Network],
+  ["Memory", "/memory", Brain],
   ["PDFs", "/library?type=pdf", FileText],
   ["Notes", "/library?type=note", NotebookPen],
   ["Websites", "/library?type=website", Globe],
@@ -78,25 +81,31 @@ export default function Shell({
   const library = pathname === "/library";
   const params = useSearchParams();
   const small = useSyncExternalStore(subscribe, collapsed, () => false);
-  const active = graph
-    ? 3
-    : chat
-      ? 2
-      : library
-        ? ((
-            { pdf: 4, note: 5, website: 6, youtube: 7 } as Record<
-              string,
-              number
-            >
-          )[params.get("type") ?? ""] ?? 1)
-        : 0;
-  const title = graph
-    ? "Knowledge Graph"
-    : chat
-      ? "AI Chat"
-      : library
-        ? "Knowledge Library"
-        : "Dashboard";
+  const active =
+    pathname === "/memory"
+      ? 4
+      : graph
+        ? 3
+        : chat
+          ? 2
+          : library
+            ? ((
+                { pdf: 5, note: 6, website: 7, youtube: 8 } as Record<
+                  string,
+                  number
+                >
+              )[params.get("type") ?? ""] ?? 1)
+            : 0;
+  const title =
+    pathname === "/memory"
+      ? "Memory"
+      : graph
+        ? "Knowledge Graph"
+        : chat
+          ? "AI Chat"
+          : library
+            ? "Knowledge Library"
+            : "Dashboard";
   const initials = profile.name
     .split(/\s+/)
     .slice(0, 2)
@@ -191,7 +200,7 @@ export default function Shell({
         <nav className="space-y-1" aria-label="Workspace">
           {links.map(([label, href, Icon], index) => (
             <div key={href}>
-              {index === 4 && (
+              {index === 5 && (
                 <div className="mt-6 mb-2 border-t pt-5">
                   <p className="caption px-3 eyebrow">Collections</p>
                 </div>
@@ -326,7 +335,9 @@ export default function Shell({
               </Button>
             </div>
           </header>
-          {graph ? (
+          {pathname === "/memory" ? (
+            <Memory />
+          ) : graph ? (
             <KnowledgeGraph />
           ) : chat ? (
             <Chat />
