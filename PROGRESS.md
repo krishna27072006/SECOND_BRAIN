@@ -251,3 +251,6 @@ Migration 013 and memory router, chat transaction and answer context integrated.
 
 ## Phase 6 B
 Added /memory, shell navigation, chat save guidance and management dialogs for search, filtering, editing, deletion, opt-in draft review, origin and retrieval. TypeScript and ESLint passed. Added intelligence.spec.ts for desktop/mobile verification during production run. Next implement scoped insights and validated citations.
+
+## Phase 6 C
+Migration 014, synthesis API and /insights page added. Selected 2–6 sources, sample ranked using vectors and summary/graph provenance, server-verified excerpts and cached history. Document edits/deletions invalidate linked rows. Both four-format and insufficient-evidence tests passed. Schema, TypeScript and ESLint clean. Next add contextual disagreement checks and two-sided evidence UI.

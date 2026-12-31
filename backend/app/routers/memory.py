@@ -18,7 +18,9 @@ from .documents import personal
 
 router = APIRouter(prefix="/memories", tags=["memory"])
 Category = Literal["Preference", "Learning goal", "Fact", "Project"]
-COMMAND = re.compile(r"^(?:please\s+)?remember\s+that\s+(.+)$", re.IGNORECASE | re.DOTALL)
+COMMAND = re.compile(
+    r"^(?:please\s+)?remember\s+that\s+(.+)$", re.IGNORECASE | re.DOTALL
+)
 PRIVATE = re.compile(
     r"password|passcode|private key|api[ _-]?key|access token|credit card|social security|secret key|(?:\d[ -]?){13,}|AIza[\w-]{25,}|sk-[\w-]{20,}",
     re.IGNORECASE,
@@ -100,7 +102,9 @@ def prepare(db, w, u, value, category, origin, exclude=None):
 
 
 def category_for(value):
-    if re.search(r"\b(prefer|like|explain|examples|answers|concise)\b", value, re.IGNORECASE):
+    if re.search(
+        r"\b(prefer|like|explain|examples|answers|concise)\b", value, re.IGNORECASE
+    ):
         return "Preference"
     if re.search(r"\b(learn\w*|study\w*|goal)\b", value, re.IGNORECASE):
         return "Learning goal"

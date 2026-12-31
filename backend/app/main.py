@@ -14,7 +14,16 @@ from . import ingestion
 from .config import settings
 from .dependencies import DB, limiter
 from .graph import jobs
-from .routers import auth, chat, documents, graph, insights, memory, workspaces
+from .routers import (
+    auth,
+    chat,
+    documents,
+    graph,
+    insights,
+    memory,
+    synthesis,
+    workspaces,
+)
 
 
 @asynccontextmanager
@@ -42,6 +51,7 @@ for router in (
     chat.router,
     insights.router,
     graph.router,
+    synthesis.router,
     memory.router,
 ):
     app.include_router(router, prefix="/api/v1")

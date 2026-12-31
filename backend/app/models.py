@@ -248,3 +248,15 @@ class Memory(Record, Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
     __table_args__ = (UniqueConstraint("workspace_id", "user_id", "digest"),)
+
+
+class Insight(Record, Base):
+    __tablename__ = "insights"
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    document_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid))
+    fingerprint: Mapped[str]
+    report: Mapped[dict] = mapped_column(JSONB)
+    __table_args__ = (UniqueConstraint("workspace_id", "user_id", "fingerprint"),)

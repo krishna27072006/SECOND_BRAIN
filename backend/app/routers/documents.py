@@ -11,13 +11,23 @@ from ..config import settings
 from ..dependencies import DB, CurrentUser, limiter
 from ..graph.jobs import prune, serialize
 from ..ingestion import ACTIVE, process
-from ..models import Chunk, Document, Workspace
+from ..models import Chunk, Document, Insight, Workspace
 from ..schemas import Detail, Edit, Link, Metadata, Note, Preview, Resource, RetryInput
 from ..services import storage, video
 from ..services.public_web import ImportProblem, clean_url
 from .workspaces import owned_by
 
 router = APIRouter(prefix="/documents", tags=["documents"])
+
+
+def invalidate(db, doc):
+    db.execute(
+        delete(Insight)
+        .where(
+            Insight.workspace_id == doc.workspace_id, Insight.document_ids.any(doc.id)
+        )
+        .execution_options(synchronize_session=False)
+    )
 
 
 def personal(user, db):
@@ -189,6 +199,8 @@ def edit(
 ):
     doc = find(user, db, document_id, True)
     if data.title is not None:
+        if doc.title != data.title:
+            invalidate(db, doc)
         doc.title = data.title
         if doc.source_url:
             doc.source_info = {**doc.source_info, "auto_title": False}
@@ -204,6 +216,7 @@ def edit(
         doc.graph_seen = []
         doc.graph_enrich = False
         doc.graph_error = None
+        invalidate(db, doc)
         doc.summary = None
         doc.body = data.body
         doc.content_hash = sha256(doc.body.encode()).hexdigest()
@@ -271,6 +284,7 @@ def remove(document_id: UUID, user: CurrentUser, db: DB):
     if doc.status in ACTIVE:
         raise HTTPException(409, "Wait for processing to finish.")
     serialize(db, doc.workspace_id)
+    invalidate(db, doc)
     db.delete(doc)
     db.flush()
     prune(db, doc.workspace_id)
