@@ -9,6 +9,7 @@ from sqlalchemy import delete, select, text, update
 from .. import ingestion
 from ..config import settings
 from ..models import Chunk, Document, Entity, Evidence, Relation
+from .canonical import reconcile
 from .extract import extract, passages
 
 ACTIVE = ("queued", "extracting", "retrying")
@@ -99,6 +100,17 @@ def claim():
         for i, row in enumerate(chosen):
             group = list(passages([row]).values())
             budget = (100 - len(spans)) // (len(chosen) - i)
+            if len(group) > budget:
+                group.sort(
+                    key=lambda x: bool(
+                        re.search(
+                            r"\b(uses?|depends|requires?|supports?|subset|part of|type of|based on|component|is a)\b",
+                            x[1],
+                            re.IGNORECASE,
+                        )
+                    ),
+                    reverse=True,
+                )
             for item in group[:budget]:
                 spans[len(spans) + 1] = item
         return (doc.id, doc.content_hash, [str(r.id) for r in chosen]), spans
@@ -174,6 +186,7 @@ def publish(token, spans, result):
             proof(i, relation_id=rid)
         db.flush()
         prune(db, w)
+        reconcile(db, w)
         doc.graph_status = (
             "ready"
             if nodes

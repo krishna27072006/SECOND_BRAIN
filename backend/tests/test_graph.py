@@ -249,3 +249,68 @@ def test_incremental_sampling(client, monkeypatch):
         len(client.get(G + "/relationships/" + edges[0]["id"]).json()["evidence"]) >= 2
     )
     assert client.post(G + "/generate?enrich=true").status_code == 422
+
+
+def test_canonical_repair(client, monkeypatch):
+    from uuid import UUID
+
+    from sqlalchemy import select
+
+    from app.graph import jobs
+    from app.graph.canonical import reconcile
+    from app.graph.extract import uncertain
+    from app.ingestion import sessions
+    from app.models import Document, Entity, Evidence, Relation
+
+    a, _ = setup_graph(client, monkeypatch)
+    client.post(G + "/generate")
+    for i in range(2):
+        token, spans = jobs.claim()
+        result = validate(Extraction.model_validate(DATA), spans)
+        jobs.publish(token, spans, result)
+    with sessions.begin() as db:
+        w = db.get(Document, UUID(a)).workspace_id
+        rel = db.scalar(select(Relation).where(Relation.workspace_id == w))
+        proof = db.scalar(select(Evidence).where(Evidence.relation_id == rel.id))
+        alt = Entity(name="ML", normalized="ml", workspace_id=w, kind="method")
+        db.add(alt)
+        db.flush()
+        other = Relation(
+            workspace_id=w, source=alt.id, target=rel.target, kind=rel.kind
+        )
+        db.add(other)
+        db.flush()
+        proof.relation_id = other.id
+        db.flush()
+        for _ in range(2):
+            reconcile(db, w)
+            assert (
+                len(db.scalars(select(Entity).where(Entity.workspace_id == w)).all())
+                == 2
+            )
+            assert (
+                len(
+                    db.scalars(select(Relation).where(Relation.workspace_id == w)).all()
+                )
+                == 1
+            )
+            assert (
+                len(
+                    db.scalars(
+                        select(Evidence).where(
+                            Evidence.workspace_id == w,
+                            Evidence.relation_id.is_not(None),
+                        )
+                    ).all()
+                )
+                == 2
+            )
+    assert uncertain("Products like Delta are based on Atlas.", "DEPENDS_ON")
+    assert not uncertain("Delta depends on Atlas.", "DEPENDS_ON")
+
+
+def test_explicit_relationships():
+    terms = [{"name": t, "kind": "method", "passage": 1} for t in ("Harbor", "Atlas")]
+    ex = Extraction.model_validate({"entities": terms, "relationships": []})
+    assert len(validate(ex, {1: (1, "Harbor depends on Atlas.", None)})[1]) == 1
+    assert not validate(ex, {1: (1, "Harbor might depend on Atlas.", None)})[1]

@@ -230,3 +230,6 @@ Checkpoints 1e365d2, 5da976c, eb174b4 and 90f2152. Updated README, architecture,
 
 ## Phase 5.1 handoff
 GitHub main verified at 043fe93 with both migrations, evaluations and screenshots after a clean scan of 658 objects. Login and database-backed health both returned 200. Only the pre-existing generated frontend/AGENTS.md remains untracked. Next action is manual review at /graph and /chat after the embedding quota resets. No further phase started.
+
+## Phase 5.2 A
+graph/canonical.py, jobs.py, extract.py and test_graph.py. Workspace-locked reconciliation consolidated 54 entities to 49 and nine relationships to six. All 78 proofs retained, including two reclassified mentions. Applied twice in one transaction with count guards. Original resources unchanged. Improved sentence selection and strict direct clause recovery. Seven graph tests passed. Next component pagination, layout and expansion diagnostics.
