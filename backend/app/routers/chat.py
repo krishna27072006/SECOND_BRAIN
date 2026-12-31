@@ -15,6 +15,7 @@ from ..ai import answers, dialogue
 from ..dependencies import DB, CurrentUser, limiter
 from ..models import Chunk, Conversation, Document, Message
 from ..schemas import ChatRequest, History, Passage, Rename, SearchRequest, Thread, Turn
+from . import memory
 from .documents import personal
 
 router = APIRouter(tags=["chat"])
@@ -162,7 +163,7 @@ def search(request: Request, data: SearchRequest, user: CurrentUser, db: DB):
         raise failure(exc) from None
 
 
-def save_pair(db, workspace, data, position, result):
+def save_pair(db, workspace, data, position, result, remembered=None):
     answer, sources, suggestions = result
     logging.getLogger(__name__).debug(
         "chat citations (chunk, graph)=%s",
@@ -215,6 +216,9 @@ def save_pair(db, workspace, data, position, result):
             document_ids=data.document_ids,
         )
         db.add(response)
+    if remembered is not None:
+        remembered.conversation_id = row.id
+        db.add(remembered)
     response.content = answer
     response.sources = [s.model_dump(mode="json") for s in sources]
     response.suggestions = suggestions
@@ -315,6 +319,10 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
                 )
             last = last[2:]
         for i, message in enumerate(last):
+            if (message.role == "user" and memory.COMMAND.match(message.content)) or (
+                message.role == "assistant" and message.content == memory.CONFIRM
+            ):
+                continue
             if set(message.document_ids) != set(data.document_ids):
                 break
             if i == 0:
@@ -328,6 +336,31 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
                     ],
                 },
             )
+    if command := memory.COMMAND.fullmatch(data.question.strip()):
+        if data.regenerate_id:
+            raise HTTPException(
+                409, "Already processed. Manage saved items on the Memory page."
+            )
+        content = command[1]
+        item = memory.prepare(
+            db,
+            workspace,
+            user.id,
+            content,
+            memory.category_for(content),
+            "Explicit chat request",
+        )
+        try:
+            saved = save_pair(
+                db, workspace, data, position, (memory.CONFIRM, [], []), item
+            )
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(409, "This memory already exists.") from None
+        return StreamingResponse(
+            iter([event("delta", text=memory.CONFIRM), event("done", **saved)]),
+            media_type="text/event-stream",
+        )
     previous = dialogue.topic(recent) if dialogue.continuation(data.question) else ""
     previous_answer = recent[-1]["text"] if recent else ""
     if dialogue.narrow_revision(data.question, recent):
@@ -347,8 +380,18 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
             prior_chunks=prior_chunks if previous else None,
             previous_answer=previous_answer,
         )
+        memories = (
+            memory.relevant(
+                db,
+                workspace,
+                user,
+                dialogue.rewrite(data.question, previous, previous_answer),
+            )
+            if hits
+            else []
+        )
         db.commit()
-        return hits
+        return hits, memories
 
     async def stream():
         yield event(
@@ -356,12 +399,12 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
             text="Gathering document excerpts" if broad else "Searching your library",
         )
         try:
-            hits = await run_in_threadpool(fetch_hits) if ready else []
+            hits, memories = await run_in_threadpool(fetch_hits) if ready else ([], [])
             if hits:
                 yield event("status", text="Reading sources")
             async with asyncio.timeout(45):
                 async for kind, value in answers.answer(
-                    data.question, recent, hits, broad=broad
+                    data.question, recent, hits, broad=broad, memories=memories
                 ):
                     if kind == "delta":
                         yield event("delta", text=value)

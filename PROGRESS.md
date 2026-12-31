@@ -245,3 +245,6 @@ Checkpoints 0c04cef, fa018bf, ab9950e. Fixed passive predicate direction and tig
 
 ## Phase 5.2 published
 Verified GitHub main at 21f8503 after a connection reset and successful fast-forward retry. Scan covered 726 objects with zero findings. Login and database health returned HTTP 200. Only the pre-existing generated frontend/AGENTS.md remains local. Next action is user review of /graph and /chat. Stop here pending Phase 6 approval.
+
+## Phase 6 A
+Migration 013 and memory router, chat transaction and answer context integrated. Manual and explicit requests only. Suggestions are unsaved drafts. Enabled retrieval supplies at most three scoped memories, separately from document proof. Schema and Ruff clean. Chat/memory tests 29 passed, one live opt-in skipped. Model switch skips incompatible saved vectors. Next build /memory management and navigation.

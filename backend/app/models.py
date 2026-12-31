@@ -34,6 +34,7 @@ class User(Record, Base):
     email: Mapped[str] = mapped_column(unique=True)
     name: Mapped[str]
     password_hash: Mapped[str]
+    memory_enabled: Mapped[bool] = mapped_column(server_default="true")
     session_version: Mapped[int] = mapped_column(default=0)
 
 
@@ -225,3 +226,25 @@ class ProviderUsage(Record, Base):
     estimate: Mapped[int]
     attempt: Mapped[int]
     __table_args__ = (Index("usage_window", "model", "created_at"),)
+
+
+class Memory(Record, Base):
+    __tablename__ = "memories"
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    conversation_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL")
+    )
+    category: Mapped[str]
+    origin: Mapped[str]
+    content: Mapped[str]
+    digest: Mapped[str]
+    embedding: Mapped[list[float]] = mapped_column(Vector())
+    embedding_model: Mapped[str]
+    version: Mapped[int] = mapped_column(default=1)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    __table_args__ = (UniqueConstraint("workspace_id", "user_id", "digest"),)
