@@ -123,10 +123,7 @@ def layout(question):
         and re.search(r"\b(compare|versus|vs|different|differences?|distinguish)\b", q)
     ):
         return "table"
-    if (
-        re.search(r"\b(steps?|examples?|numbered|use cases?)\b", q)
-        and "deeper" not in q
-    ):
+    if re.search(r"\b(numbered|steps|step.by.step|ordered list)\b", q):
         return "numbered"
     if depth(q) in ("expanded", "comprehensive") or re.search(
         r"\b(summary|summari[sz]\w*|takeaways)\b", q

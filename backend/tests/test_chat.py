@@ -485,3 +485,37 @@ def test_adaptive_intent_and_expansion():
     )
     assert dialogue.depth("Explain briefly in detail") == "brief"
     assert dialogue.depth("विस्तार से बताओ") == "expanded"
+
+
+def test_natural_explanation_layout():
+    from app.ai import dialogue
+
+    q = "Explain the previous answer in much more detail with practical examples, mechanisms and limitations."
+    assert dialogue.continuation(q)
+    assert dialogue.layout(q) == "sections"
+    assert dialogue.layout("Give practical examples.") != "numbered"
+    assert dialogue.layout("Show three numbered steps.") == "numbered"
+    assert dialogue.layout("Explain the second example.") != "numbered"
+
+
+def test_first_explanation_starts_with_prose():
+    from uuid import uuid4
+
+    from app.schemas import Passage
+
+    hit = Passage(
+        chunk_id=uuid4(),
+        document_id=uuid4(),
+        title="Lab",
+        page=None,
+        content="Atlas uses Harbor.",
+    )
+    block = {
+        "evidence": [{"id": "S1.1"}],
+        "label": "Overview",
+        "answer": "Atlas uses Harbor.",
+    }
+    text, sources = answers.render(
+        {"blocks": [block]}, answers.excerpts([hit]), "sections", final=True
+    )
+    assert text == "Atlas uses Harbor. [[1]]" and len(sources) == 1

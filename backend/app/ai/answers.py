@@ -152,7 +152,7 @@ def render(data, passages, layout, final=False, header="| Topic | Explanation |"
             text = f"| **{label}** | {text}"
         elif layout == "numbered":
             text = f"{i + 1}. " + (f"**{label}** — " if label else "") + text
-        elif label:
+        elif label and i > 0:
             text = f"### {label}\n\n{text}"
         if complete:
             if not block.answer.strip():
@@ -209,12 +209,6 @@ async def answer(question, history, hits, *, broad=False, summary=False):
         schema["$defs"]["Proof"]["properties"]["id"]["enum"] = list(passages)
         directive = "Return plain text, no inline markers."
         if not summary:
-            if (
-                dialogue.depth(question) == "brief"
-                and history
-                and re.search(r"(?m)^2\. ", history[-1]["text"])
-            ):
-                layout = "numbered"
             if dialogue.narrow_revision(question, history):
                 payload["recent_topic"] = history[-1]["text"][:600]
                 payload["history"] = history[-2:]
@@ -225,6 +219,14 @@ async def answer(question, history, hits, *, broad=False, summary=False):
                 schema["properties"]["blocks"]["maxItems"] = 1
                 schema["$defs"]["Block"]["properties"]["answer"]["description"] = (
                     "One shorter sentence on the last answer alone, without a heading."
+                )
+            if (
+                history
+                and payload["recent_topic"]
+                and payload["depth"] in ("expanded", "comprehensive")
+            ):
+                payload["task"] = (
+                    "Continue the prior explanation without repeating its overview. Develop a new mechanism using a concrete supported example, then explain its limit. If the evidence is exhausted, identify the gap."
                 )
             payload["layout"] = layout
             payload["intent"] = (
@@ -243,8 +245,16 @@ several passages. The app adds citations. Never write IDs in the answer. Return 
 for insufficient evidence. Use optional short labels as headings or leave them empty for prose.
 Use the table layout only when requested by layout: one row per subject with a label and
 consistent comparison dimensions without pipes. A leading unlabeled synthesis is optional.
-For numbered layout, one item per block. For other layouts, combine prose, subheadings and
-bullets as helpful. Respect depth_goal and any explicit revision task. Do not repeat the question."""
+Only number explicit steps or numbered lists. Otherwise open with an unlabeled answer in plain prose.
+Use labels sparingly for genuine changes of topic. A compact flow diagram with arrows is useful
+when the source describes a process. Never imply that every relationship is a subset.
+Prefer the smallest sufficient evidence set per point, usually one or two IDs. Split independent
+claims at natural boundaries. Avoid restating the same evidence in consecutive blocks.
+Preserve the scope of each technical claim: distinguish a particular architecture or training
+stage from a property of the entire family. Never infer a guarantee from an enabling mechanism.
+If a connection requires an inference, name it and state the supporting premises. Leave unsupported
+links open. Distinguish an example from proof of a product's internals.
+Respect depth_goal and any explicit revision task. Do not repeat the question."""
         async for part in provider.generate(SYSTEM + "\n" + directive, payload, schema):
             raw += part
             if not raw.strip():

@@ -236,3 +236,6 @@ graph/canonical.py, jobs.py, extract.py and test_graph.py. Workspace-locked reco
 
 ## Phase 5.2 B
 Graph endpoints now page by connected component and provide totals. Canvas routes labels off collisions, graph dialog supports Escape. Added scoped alias lookups and debug candidate/citation diagnostics. Graph + chat tests 33 passed, one live skipped. TypeScript, ESLint, production build and two graph Edge tests passed. Local paired benchmark graph-52-local.json Recall@5 0.9167 and MRR 0.8814 both. Real workspace 12+1, 5+0 and 7+0 passages from a single three-query batch. First answer cited graph evidence. Next refine formatting and repeat paired answer test using same retrieved context.
+
+## Phase 5.2 C
+ai/dialogue.py and answers.py no longer force numbering for examples. Scoped technical claims, prompt for new mechanisms and brief supporting evidence, suppress redundant opening label. Test_chat 27 passed, one live opt-in skipped. One same-context comparison with Flash-Lite used four calls. Initial answer 196 → 257 words, 10 → 7 citations. Follow-up 305 → 151 words, 4 → 0 numbered sections, 13 → 4 citations. Both introduced two new source chunks. Next run full backend checks, finish Edge suite, restore normal API, document and scan before push.
