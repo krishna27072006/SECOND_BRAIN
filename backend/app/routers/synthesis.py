@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from ..ai import answers, provider
+from ..ai import conflicts as checks
 from ..config import settings
 from ..dependencies import DB, CurrentUser, limiter
 from ..models import Chunk, Document, Evidence, Insight
@@ -35,6 +36,7 @@ class Finding(BaseModel):
 
 
 class Report(BaseModel):
+    conflicts: list[checks.Conflict] = Field(max_length=4)
     findings: list[Finding] = Field(max_length=10)
 
 
@@ -59,6 +61,7 @@ def snapshot(db, w, ids, lock=False):
     key = sha256(
         repr(
             (
+                "v2",
                 settings.gemini_chat_model,
                 [(d.id, d.content_hash, d.title) for d in docs],
             )
@@ -132,7 +135,14 @@ async def generate(spans):
     schema = Report.model_json_schema()
     schema["$defs"]["Proof"]["properties"]["id"]["enum"] = list(spans)
     async with asyncio.timeout(50):
-        raw = "".join([p async for p in provider.generate(SYSTEM, payload, schema)])
+        raw = "".join(
+            [
+                p
+                async for p in provider.generate(
+                    SYSTEM + checks.PROMPT, payload, schema
+                )
+            ]
+        )
     parsed = Report.model_validate_json(raw)
     findings = []
     for f in parsed.findings:
@@ -149,12 +159,15 @@ async def generate(spans):
                 "sources": [s.model_dump(mode="json") for s in sources],
             }
         )
-    if not any(f["kind"] not in ("Gap", "Question") for f in findings):
+    differences = checks.validate(parsed.conflicts, spans)
+    if not differences and not any(
+        f["kind"] not in ("Gap", "Question") for f in findings
+    ):
         raise HTTPException(
             422,
             "Not enough verified evidence across distinct sources. Choose another selection.",
         )
-    return {"findings": findings}
+    return {"findings": findings, "conflicts": differences}
 
 
 def owned(w, u):

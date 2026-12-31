@@ -12,7 +12,14 @@ import { api, type Source } from "@/lib/chat";
 import { icons, sourceLabel, Origin } from "./sources";
 import { Button } from "./ui/button";
 type Finding = { kind: string; text: string; sources: Source[] };
+type Difference = {
+  classification: string;
+  explanation: string;
+  context: string;
+  claims: { text: string; source: Source }[];
+};
 type Report = {
+  conflicts?: Difference[];
   id: string;
   created_at: string;
   document_ids: string[];
@@ -241,6 +248,40 @@ export default function Insights() {
                     <div className="flex flex-wrap gap-2">
                       {f.sources.map(citation)}
                     </div>
+                  </article>
+                ))}
+                <h2 className="text-xl font-semibold mt-7">
+                  Claims to compare
+                </h2>
+                {!report.conflicts?.length && (
+                  <p className="mt-2 text-muted">
+                    No supported disagreement found in the sampled passages.
+                  </p>
+                )}
+                {report.conflicts?.map((c, i) => (
+                  <article
+                    key={i}
+                    className="bg-panel border rounded-2xl p-4 mt-4"
+                  >
+                    <h3 className="font-medium text-accent">
+                      {c.classification}
+                    </h3>
+                    <div className="grid sm:grid-cols-2 gap-4 my-4">
+                      {c.claims.map(({ text, source }, j) => (
+                        <section key={j} className="min-w-0">
+                          <h4 className="text-muted text-xs font-medium">
+                            Claim {j ? "B" : "A"}
+                          </h4>
+                          <blockquote className="my-3 wrap-anywhere">
+                            “{text}”
+                          </blockquote>
+                          {citation(source)}
+                        </section>
+                      ))}
+                    </div>
+                    <p className="leading-6 wrap-anywhere">{c.explanation}</p>
+                    <h4 className="eyebrow mt-4">Context</h4>
+                    <p className="mt-1 text-muted wrap-anywhere">{c.context}</p>
                   </article>
                 ))}
               </div>

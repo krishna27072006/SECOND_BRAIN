@@ -80,3 +80,53 @@ def test_insufficient(reader, monkeypatch):
     monkeypatch.setattr(provider, "generate", generate)
     assert reader.post(PATH, json={"document_ids": ids}).status_code == 422
     assert not reader.get(PATH).json()
+
+
+def test_conflicts(reader, monkeypatch):
+    a = "The Atlas beacon interval is 42 seconds."
+    b = "The Atlas beacon interval is 60 seconds."
+    ids = [note(reader, a), note(reader, b)]
+
+    async def generate(system, payload, schema):
+        refs = {p["text"]: {"id": p["id"]} for p in payload["passages"]}
+        conflict = {
+            "a": refs[a],
+            "b": refs[b],
+            "claim_a": a,
+            "claim_b": b,
+            "classification": "Direct contradiction",
+            "context": "Same beacon and metric.",
+            "explanation": "Two different intervals.",
+        }
+        yield json.dumps(
+            {
+                "findings": [],
+                "conflicts": [
+                    conflict,
+                    {**conflict, "claim_b": "Invented number."},
+                    {**conflict, "b": refs[a]},
+                ],
+            }
+        )
+
+    monkeypatch.setattr(provider, "generate", generate)
+    r = reader.post(PATH, json={"document_ids": ids})
+    assert r.status_code == 200, r.text
+    (pair,) = r.json()["conflicts"]
+    assert pair["classification"] == "Direct contradiction"
+    assert [c["source"]["document_id"] for c in pair["claims"]] == ids
+    assert reader.delete("/api/v1/documents/" + ids[1]).status_code == 204
+    assert not reader.get(PATH).json()
+
+
+def test_context():
+    from app.ai.conflicts import classify
+
+    direct = "Direct contradiction"
+    assert (
+        classify("In 2022 output was 4.", "In 2024 output was 6.", direct)
+        == "Contextual difference"
+    )
+    assert classify("Warm trial took 8 s.", "Cold trial took 9 s.", direct) != direct
+    assert classify("Latency is 5 ms.", "Latency is 5.0 ms.", direct) is None
+    assert classify("Dosing is optional.", "Dosing is not optional.", direct) == direct
