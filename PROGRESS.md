@@ -242,3 +242,6 @@ ai/dialogue.py and answers.py no longer force numbering for examples. Scoped tec
 
 ## Phase 5.2 D
 Checkpoints 0c04cef, fa018bf, ab9950e. Fixed passive predicate direction and tightened multi-subject scope after Edge found a missing comparison subject. Updated architecture, README, decisions, tasks, evaluation notes and synthetic screenshots. Backend 88 passed and four live opt-ins skipped. Edge 10/11 initially, failed comparison passed on targeted rerun. Separate normal API demo graph passed. Ruff, pip check, Alembic 012, ESLint, TypeScript and production build passed. Four low npm advisories. One query embedding batch, four paired generation calls, one extraction dry run and ten browser generation reservations. No re-embedding. Zero accepted links in the unsampled PDF dry run. Normal services restored. Next scan staged and historic objects and verify GitHub main.
+
+## Phase 5.2 published
+Verified GitHub main at 21f8503 after a connection reset and successful fast-forward retry. Scan covered 726 objects with zero findings. Login and database health returned HTTP 200. Only the pre-existing generated frontend/AGENTS.md remains local. Next action is user review of /graph and /chat. Stop here pending Phase 6 approval.
