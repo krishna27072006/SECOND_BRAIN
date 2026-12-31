@@ -34,7 +34,18 @@ test("Graph filters, relationship evidence, neighborhood and mobile inspection",
     await page.route("**/api/v1/graph**", (route) => {
       const url = new URL(route.request().url());
       const data = url.pathname.endsWith("/status")
-        ? { items: [], counts: { ready: 1 } }
+        ? {
+            items: [
+              {
+                id: "r",
+                title: "Example",
+                source_type: "note",
+                graph_status: "ready",
+              },
+            ],
+            batch: 10,
+            counts: { ready: 1 },
+          }
         : url.pathname.match(/\/(entities|relationships)\/\w+$/)
           ? {
               id: "a",
@@ -100,6 +111,14 @@ test("Graph filters, relationship evidence, neighborhood and mobile inspection",
   await page.getByLabel("All relationships").selectOption("USES");
   await expect(canvas.locator(".react-flow__edge").first()).toBeVisible();
   await capture("mobile");
+  await page.getByRole("button", { name: "Resources", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Rebuild graph", exact: true })
+    .click();
+  const confirm = page.getByRole("dialog", { name: "Rebuild graph evidence?" });
+  await expect(confirm).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
 });
 
 test("Graph toggle and indication follow the cited evidence", async ({

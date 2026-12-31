@@ -1,0 +1,450 @@
+{
+  "model": "minishlab/potion-base-8M",
+  "cases": [
+    {
+      "question": "What does Atlas use to queue messages?",
+      "expected": [
+        0
+      ],
+      "hybrid": {
+        "ms": 18.454,
+        "ranks": [
+          1
+        ],
+        "added": [],
+        "top5": [
+          0,
+          13,
+          11,
+          12,
+          3
+        ]
+      },
+      "graph": {
+        "ms": 37.877,
+        "ranks": [
+          1
+        ],
+        "added": [],
+        "top5": [
+          0,
+          13,
+          11,
+          12,
+          3
+        ]
+      }
+    },
+    {
+      "question": "Which archival storage backs the queue used by Atlas?",
+      "expected": [
+        0,
+        1
+      ],
+      "graph": {
+        "ms": 25.7,
+        "ranks": [
+          2,
+          3
+        ],
+        "added": [],
+        "top5": [
+          12,
+          0,
+          1,
+          13,
+          11
+        ]
+      },
+      "hybrid": {
+        "ms": 6.123,
+        "ranks": [
+          2,
+          3
+        ],
+        "added": [],
+        "top5": [
+          12,
+          0,
+          1,
+          13,
+          11
+        ]
+      }
+    },
+    {
+      "question": "How are Atlas and signed session tokens connected?",
+      "expected": [
+        3,
+        4
+      ],
+      "hybrid": {
+        "ms": 5.341,
+        "ranks": [
+          4,
+          1
+        ],
+        "added": [],
+        "top5": [
+          4,
+          13,
+          0,
+          3,
+          12
+        ]
+      },
+      "graph": {
+        "ms": 22.041,
+        "ranks": [
+          4,
+          1
+        ],
+        "added": [],
+        "top5": [
+          4,
+          13,
+          0,
+          3,
+          12
+        ]
+      }
+    },
+    {
+      "question": "How does Atlas generate accessible HTML tables for reporting?",
+      "expected": [
+        7,
+        8
+      ],
+      "graph": {
+        "ms": 18.947,
+        "ranks": [
+          2,
+          1
+        ],
+        "added": [],
+        "top5": [
+          8,
+          7,
+          12,
+          13,
+          0
+        ]
+      },
+      "hybrid": {
+        "ms": 4.42,
+        "ranks": [
+          2,
+          1
+        ],
+        "added": [],
+        "top5": [
+          8,
+          7,
+          12,
+          13,
+          0
+        ]
+      }
+    },
+    {
+      "question": "What is the connection between Harbor and nightly compression?",
+      "expected": [
+        1,
+        2
+      ],
+      "hybrid": {
+        "ms": 3.611,
+        "ranks": [
+          2,
+          1
+        ],
+        "added": [],
+        "top5": [
+          2,
+          1,
+          6,
+          0,
+          14
+        ]
+      },
+      "graph": {
+        "ms": 19.114,
+        "ranks": [
+          2,
+          1
+        ],
+        "added": [],
+        "top5": [
+          2,
+          1,
+          6,
+          0,
+          14
+        ]
+      }
+    },
+    {
+      "question": "Which tools help Beacon with account recovery and logging?",
+      "expected": [
+        9,
+        15
+      ],
+      "graph": {
+        "ms": 21.062,
+        "ranks": [
+          1,
+          2
+        ],
+        "added": [],
+        "top5": [
+          9,
+          15,
+          4,
+          3,
+          10
+        ]
+      },
+      "hybrid": {
+        "ms": 5.558,
+        "ranks": [
+          1,
+          2
+        ],
+        "added": [],
+        "top5": [
+          9,
+          15,
+          4,
+          3,
+          10
+        ]
+      }
+    },
+    {
+      "question": "Name the services used by Atlas for payroll and onboarding.",
+      "expected": [
+        11,
+        13
+      ],
+      "hybrid": {
+        "ms": 6.326,
+        "ranks": [
+          1,
+          2
+        ],
+        "added": [],
+        "top5": [
+          11,
+          13,
+          0,
+          12,
+          15
+        ]
+      },
+      "graph": {
+        "ms": 20.128,
+        "ranks": [
+          1,
+          2
+        ],
+        "added": [],
+        "top5": [
+          11,
+          13,
+          0,
+          12,
+          15
+        ]
+      }
+    },
+    {
+      "question": "Which Atlas service handles storage exports?",
+      "expected": [
+        12
+      ],
+      "graph": {
+        "ms": 22.827,
+        "ranks": [
+          1
+        ],
+        "added": [
+          1
+        ],
+        "top5": [
+          12,
+          0,
+          10,
+          1,
+          7
+        ]
+      },
+      "hybrid": {
+        "ms": 5.708,
+        "ranks": [
+          1
+        ],
+        "added": [],
+        "top5": [
+          12,
+          0,
+          10,
+          7,
+          13
+        ]
+      }
+    },
+    {
+      "question": "How are Delta and replaying stalled jobs related through Harbor?",
+      "expected": [
+        1,
+        6
+      ],
+      "hybrid": {
+        "ms": 4.953,
+        "ranks": [
+          2,
+          1
+        ],
+        "added": [],
+        "top5": [
+          6,
+          1,
+          10,
+          2,
+          0
+        ]
+      },
+      "graph": {
+        "ms": 19.835,
+        "ranks": [
+          2,
+          1
+        ],
+        "added": [],
+        "top5": [
+          6,
+          1,
+          10,
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "question": "What does North use for network monitoring?",
+      "expected": [
+        14
+      ],
+      "graph": {
+        "ms": 20.543,
+        "ranks": [
+          1
+        ],
+        "added": [],
+        "top5": [
+          14,
+          10,
+          5,
+          15,
+          0
+        ]
+      },
+      "hybrid": {
+        "ms": 6.068,
+        "ranks": [
+          1
+        ],
+        "added": [],
+        "top5": [
+          14,
+          10,
+          5,
+          15,
+          0
+        ]
+      }
+    },
+    {
+      "question": "What is Iris part of?",
+      "expected": [
+        5
+      ],
+      "hybrid": {
+        "ms": 4.533,
+        "ranks": [
+          1
+        ],
+        "added": [],
+        "top5": [
+          5,
+          4,
+          15,
+          9,
+          12
+        ]
+      },
+      "graph": {
+        "ms": 21.91,
+        "ranks": [
+          1
+        ],
+        "added": [],
+        "top5": [
+          5,
+          4,
+          15,
+          9,
+          12
+        ]
+      }
+    },
+    {
+      "question": "\u0915\u094c\u0928 \u0938\u0940 \u0938\u0947\u0935\u093e \u0926\u0938\u094d\u0924\u093e\u0935\u0947\u091c\u093c \u092d\u0902\u0921\u093e\u0930\u0923 \u0914\u0930 \u0928\u093f\u0930\u094d\u092f\u093e\u0924 \u0915\u0947 \u0932\u093f\u090f \u0907\u0938\u094d\u0924\u0947\u092e\u093e\u0932 \u0939\u094b\u0924\u0940 \u0939\u0948?",
+      "expected": [
+        12
+      ],
+      "graph": {
+        "ms": 20.811,
+        "ranks": [
+          13
+        ],
+        "added": [],
+        "top5": [
+          4,
+          8,
+          3,
+          0,
+          15
+        ]
+      },
+      "hybrid": {
+        "ms": 6.122,
+        "ranks": [
+          13
+        ],
+        "added": [],
+        "top5": [
+          4,
+          8,
+          3,
+          0,
+          15
+        ]
+      }
+    }
+  ],
+  "hybrid": {
+    "recall_1": 0.5833,
+    "recall_5": 0.9167,
+    "mrr": 0.8814,
+    "mean_ms": 6.435,
+    "added": 0
+  },
+  "graph": {
+    "recall_1": 0.5833,
+    "recall_5": 0.9167,
+    "mrr": 0.8814,
+    "mean_ms": 22.566,
+    "added": 1
+  }
+}

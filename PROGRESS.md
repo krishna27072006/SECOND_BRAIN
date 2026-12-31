@@ -233,3 +233,6 @@ GitHub main verified at 043fe93 with both migrations, evaluations and screenshot
 
 ## Phase 5.2 A
 graph/canonical.py, jobs.py, extract.py and test_graph.py. Workspace-locked reconciliation consolidated 54 entities to 49 and nine relationships to six. All 78 proofs retained, including two reclassified mentions. Applied twice in one transaction with count guards. Original resources unchanged. Improved sentence selection and strict direct clause recovery. Seven graph tests passed. Next component pagination, layout and expansion diagnostics.
+
+## Phase 5.2 B
+Graph endpoints now page by connected component and provide totals. Canvas routes labels off collisions, graph dialog supports Escape. Added scoped alias lookups and debug candidate/citation diagnostics. Graph + chat tests 33 passed, one live skipped. TypeScript, ESLint, production build and two graph Edge tests passed. Local paired benchmark graph-52-local.json Recall@5 0.9167 and MRR 0.8814 both. Real workspace 12+1, 5+0 and 7+0 passages from a single three-query batch. First answer cited graph evidence. Next refine formatting and repeat paired answer test using same retrieved context.

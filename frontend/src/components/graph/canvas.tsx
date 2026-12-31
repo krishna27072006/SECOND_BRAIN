@@ -41,6 +41,7 @@ export type MapData = {
   edges: Link[];
   more: boolean;
   clipped: boolean;
+  totals?: { nodes: number; links: number };
 };
 export type Picked = { id: string; edge: boolean };
 export const human = (s: string) => s.replaceAll("_", " ").toLowerCase();
@@ -79,16 +80,19 @@ function NetworkEdge({
   const start = radius(a),
     end = radius(b) + 4;
   const mid = (start + len - end) / 2;
+  const bend = Number(data?.bend ?? 0);
+  const lx = sourceX + x * mid - y * bend,
+    ly = sy + y * mid + x * bend;
   return (
     <BaseEdge
       id={id}
-      path={`M${sourceX + x * start},${sy + y * start} L${targetX - x * end},${ty - y * end}`}
+      path={`M${sourceX + x * start},${sy + y * start} Q${sourceX + x * mid - 2 * y * bend},${sy + y * mid + 2 * x * bend} ${targetX - x * end},${ty - y * end}`}
       label={label}
       labelStyle={labelStyle}
       labelBgStyle={labelBgStyle}
       labelBgBorderRadius={5}
-      labelX={sourceX + x * mid}
-      labelY={sy + y * mid}
+      labelX={lx}
+      labelY={ly}
       style={style}
       markerEnd={markerEnd}
     />
@@ -124,7 +128,7 @@ function arrange(data: MapData) {
       const dx = b.x - a.x,
         dy = b.y - a.y;
       const pull =
-        0.16 * cooling * (1 - 1.55 / Math.max(0.01, Math.hypot(dx, dy)));
+        0.24 * cooling * (1 - 1.75 / Math.max(0.01, Math.hypot(dx, dy)));
       a.x += dx * pull;
       b.x -= dx * pull;
       a.y += dy * pull;
@@ -186,7 +190,40 @@ export default function Canvas({
   const [hover, setHover] = useState<string>();
   const active = hover ? { id: hover, edge: false } : pick;
   const related = new Set<string>();
+  const centers = new Map(
+    nodes.map((n) => [
+      n.id,
+      {
+        x: n.position.x + Number(n.style?.width) / 2,
+        y: n.position.y + Number(n.style?.height) / 2,
+      },
+    ]),
+  );
+  const labels: { x: number; y: number }[] = [];
   const edges = data.edges.map((e) => {
+    const a = centers.get(e.source),
+      b = centers.get(e.target);
+    let bend = 0;
+    if (a && b) {
+      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      for (const offset of [0, 34, -34, 68, -68, 102, -102]) {
+        const x = (a.x + b.x) / 2 - (offset * (b.y - a.y)) / d,
+          y = (a.y + b.y) / 2 + (offset * (b.x - a.x)) / d;
+        if (
+          labels.some((p) => Math.abs(p.x - x) < 112 && Math.abs(p.y - y) < 33)
+        )
+          continue;
+        if (
+          [...centers.values()].some(
+            (p) => Math.abs(p.x - x) < 145 && Math.abs(p.y - y) < 59,
+          )
+        )
+          continue;
+        labels.push({ x, y });
+        bend = offset;
+        break;
+      }
+    }
     const focus =
       active &&
       (active.edge
@@ -201,6 +238,7 @@ export default function Canvas({
       ...e,
       type: "network",
       data: {
+        bend,
         a: nodes.find((n) => n.id === e.source)?.data.boost ?? 0,
         b: nodes.find((n) => n.id === e.target)?.data.boost ?? 0,
       },
@@ -248,8 +286,8 @@ export default function Canvas({
         maxZoom: 1.12,
       }}
       nodesConnectable={false}
-      minZoom={0.15}
-      maxZoom={2.8}
+      minZoom={0.12}
+      maxZoom={3.2}
       deleteKeyCode={null}
       className="dark"
       zoomOnDoubleClick={false}

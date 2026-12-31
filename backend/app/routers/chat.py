@@ -164,6 +164,10 @@ def search(request: Request, data: SearchRequest, user: CurrentUser, db: DB):
 
 def save_pair(db, workspace, data, position, result):
     answer, sources, suggestions = result
+    logging.getLogger(__name__).debug(
+        "chat citations (chunk, graph)=%s",
+        [(s.chunk_id, s.graph_added) for s in sources],
+    )
     if data.conversation_id:
         row = thread(db, workspace, data.conversation_id, True)
         current = db.scalar(

@@ -167,30 +167,64 @@ def graph(
                 ).exists(),
             )
         )
-    rows = db.scalars(
-        nodes.order_by(
-            edges.where(or_(Relation.source == Entity.id, Relation.target == Entity.id))
-            .exists()
-            .desc(),
-            Entity.normalized,
-            Entity.id,
-        )
-        .offset(offset)
-        .limit(limit + 1)
-    ).all()
-    visible = ([focus] if center else []) + list(rows[:limit])
-    ids = [e.id for e in visible]
-    links = db.scalars(
-        edges.where(Relation.source.in_(ids), Relation.target.in_(ids))
-        .order_by(Relation.id)
-        .limit(2 * limit + 1)
-    ).all()
+    totals = {
+        "nodes": db.scalar(
+            select(func.count(Entity.id)).where(Entity.workspace_id == w)
+        ),
+        "links": db.scalar(
+            select(func.count(Relation.id)).where(Relation.workspace_id == w)
+        ),
+    }
+    rows = db.scalars(nodes.order_by(Entity.normalized, Entity.id)).all()
+    eligible = {e.id for e in rows}
+    if center:
+        eligible.add(center)
+    links = [
+        e
+        for e in db.scalars(edges.order_by(Relation.id))
+        if e.source in eligible and e.target in eligible
+    ]
+    ordered = components(rows, links, connected and not center)
+    visible = ([focus] if center else []) + ordered[offset : offset + limit]
+    ids = {e.id for e in visible}
+    shown = [e for e in links if e.source in ids and e.target in ids]
     return {
         "nodes": [node(e) for e in visible],
-        "edges": [edge(r) for r in links[: 2 * limit]],
-        "more": len(rows) > limit,
-        "clipped": len(links) > 2 * limit,
+        "edges": [edge(r) for r in shown[: 2 * limit]],
+        "more": len(ordered) > offset + limit,
+        "clipped": len(shown) > 2 * limit,
+        "totals": totals,
     }
+
+
+def components(rows, links, connected):
+    from collections import defaultdict, deque
+
+    adj = defaultdict(set)
+    for link in links:
+        adj[link.source].add(link.target)
+        adj[link.target].add(link.source)
+    by_id = {e.id: e for e in rows}
+    seen = set()
+    groups = []
+
+    def priority(i):
+        return (-len(adj[i]), by_id[i].normalized, i)
+
+    for start in sorted(by_id, key=priority):
+        if start in seen or (connected and not adj[start]):
+            continue
+        group = []
+        queue = deque([start])
+        seen.add(start)
+        while queue:
+            i = queue.popleft()
+            group.append(by_id[i])
+            for other in sorted((adj[i] - seen) & by_id.keys(), key=priority):
+                seen.add(other)
+                queue.append(other)
+        groups.append(group)
+    return [e for g in sorted(groups, key=len, reverse=True) for e in g]
 
 
 @router.get("/entities/{ident}/connections")

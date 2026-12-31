@@ -314,3 +314,14 @@ def test_explicit_relationships():
     ex = Extraction.model_validate({"entities": terms, "relationships": []})
     assert len(validate(ex, {1: (1, "Harbor depends on Atlas.", None)})[1]) == 1
     assert not validate(ex, {1: (1, "Harbor might depend on Atlas.", None)})[1]
+
+
+def test_component_order():
+    from app.routers.graph import components
+
+    rows = [SimpleNamespace(id=i, normalized=str(i)) for i in range(6)]
+    links = [SimpleNamespace(source=i, target=j) for i, j in [(0, 4), (2, 4), (1, 3)]]
+    ordered = components(rows, links, True)
+    assert {e.id for e in ordered[:3]} == {0, 4, 2}
+    assert len(ordered) == 5
+    assert len(components(rows, links, False)) == 6

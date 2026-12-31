@@ -111,6 +111,7 @@ export default function Graph() {
   const [details, setDetails] = useState<Details>(),
     [neighbors, setNeighbors] = useState<MapData>(),
     [proofPage, proofs] = useState(0);
+  const confirmation = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLElement>(null);
   const count = jobs?.counts ?? {};
   const running =
@@ -213,15 +214,6 @@ export default function Graph() {
     setData(undefined);
   }
   async function generate(resource = "", rebuild = false, enrich = false) {
-    if (
-      rebuild &&
-      !window.confirm(
-        "Rebuild up to " +
-          jobs?.batch +
-          " resources with Gemini? Existing evidence stays available until replacement.",
-      )
-    )
-      return;
     busy(true);
     setError("");
     try {
@@ -285,7 +277,9 @@ export default function Graph() {
             Knowledge graph
           </h1>
           <p className="text-muted text-sm mt-1">
-            Select a concept or connection to inspect its sources.
+            {data?.totals
+              ? `Workspace · ${data.totals.nodes} nodes · ${data.totals.links} links`
+              : "Select a concept or connection to inspect its sources."}
           </p>
         </div>
         <div className="flex gap-2">
@@ -411,7 +405,7 @@ export default function Graph() {
           )}
           {data && (
             <div className="absolute top-3 left-3 flex gap-2 items-center px-3 py-1.5 rounded-lg border bg-panel text-xs text-muted">
-              {filter.center ? "One hop · " : ""}
+              {filter.center ? "One hop · " : "View · "}
               {data.nodes.length} nodes · {data.edges.length}
               {data.clipped ? "+" : ""} links{" "}
               <Pager
@@ -611,7 +605,7 @@ export default function Graph() {
                   variant="outline"
                   className="mt-5 w-full"
                   disabled={sending || !!running}
-                  onClick={() => generate("", true)}
+                  onClick={() => confirmation.current?.showModal()}
                 >
                   <RefreshCw size={15} />
                   {cursor ? "Rebuild next batch" : "Rebuild graph"}
@@ -642,6 +636,37 @@ export default function Graph() {
           )}
         </aside>
       </div>
+      <dialog
+        ref={confirmation}
+        aria-labelledby="rebuild-title"
+        className="max-w-md rounded-2xl bg-panel text-ink p-6 border"
+      >
+        <h2 id="rebuild-title" className="text-lg font-semibold">
+          Rebuild graph evidence?
+        </h2>
+        <p className="my-4 text-muted">
+          Gemini will process up to {jobs?.batch} resources. Each successful
+          pass replaces that resource’s existing graph evidence, including
+          earlier enrichment. Original resources stay unchanged.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button
+            variant="outline"
+            onClick={() => confirmation.current?.close()}
+          >
+            Cancel
+          </Button>
+          <Button
+            disabled={sending}
+            onClick={() => {
+              confirmation.current?.close();
+              void generate("", true);
+            }}
+          >
+            Rebuild
+          </Button>
+        </div>
+      </dialog>
       {preview && (
         <ResourceDialog
           key={preview.item.id}
