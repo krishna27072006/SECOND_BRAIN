@@ -64,3 +64,31 @@ def test_approval(reader, monkeypatch):
     signup(reader)
     assert reader.delete(M + "/" + saved["id"]).status_code == 404
     assert not reader.get(M).json()["items"]
+
+
+def test_no_false_confirmation_or_unverified_context(reader, monkeypatch):
+    from app.ai import embeddings
+
+    def offline(*args, **kwargs):
+        raise TimeoutError
+
+    monkeypatch.setattr(embeddings, "embed", offline)
+    r = reader.post("/api/v1/chat", json={"question": "Remember that I enjoy jazz."})
+    assert r.status_code == 504 and "Saved to Memory" not in r.text
+    assert reader.get(M).json()["items"] == []
+    assert (
+        reader.post(
+            "/api/v1/chat",
+            json={"question": "Remember that my password is confidential."},
+        ).status_code
+        == 422
+    )
+
+
+def test_memory_alone_cannot_supply_evidence(reader):
+    from app.ai.answers import INSUFFICIENT
+
+    ask(reader, question="Remember that the Atlas interval is 99 seconds.")
+    events = ask(reader)
+    assert events[-2]["text"] == INSUFFICIENT
+    assert not events[-1]["sources"]

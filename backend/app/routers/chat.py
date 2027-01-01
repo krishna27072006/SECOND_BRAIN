@@ -318,13 +318,14 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
                     "Only the latest answer with its original sources can be regenerated.",
                 )
             last = last[2:]
-        for i, message in enumerate(last):
-            if (message.role == "user" and memory.COMMAND.match(message.content)) or (
-                message.role == "assistant" and message.content == memory.CONFIRM
-            ):
-                continue
+        for message in last:
             if set(message.document_ids) != set(data.document_ids):
                 break
+            i = len(recent)
+            if (
+                message.role == "user" and memory.COMMAND.match(message.content.strip())
+            ) or (message.role == "assistant" and message.content == memory.CONFIRM):
+                continue
             if i == 0:
                 prior_chunks = {s.get("chunk_id") for s in message.sources}
             recent.insert(

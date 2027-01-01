@@ -2,9 +2,18 @@
 
 SecondBrain is a personal knowledge library for asking questions across PDFs, notes, websites and YouTube transcripts. Its goal is to make generated answers easy to check. Open a source card to read the supporting quote, see the surrounding passage and open the cited page, article or video segment.
 
-**Phase 5.2** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
+**Phase 6** · [Architecture](ARCHITECTURE.md) · [Evaluation](backend/evaluation/README.md) · [Screenshots](docs/screenshots/README.md) · [Decisions](DECISIONS.md)
 
 ![Arctic Silver dashboard](docs/screenshots/silver-dashboard.png)
+
+## Personalization and synthesis
+
+Run `alembic upgrade head` through revision 014 using the backend environment. Existing resources need no rebuild.
+
+- In [AI Chat](http://localhost:3000/chat), start a message with “Remember that I prefer brief replies in French.” The acknowledgment appears after saving. Open [Memory](http://localhost:3000/memory) to review its origin, edit, search, filter or remove it. Turn **Use memory in chat** off to pause retrieval. Memory personalizes grounded replies. A library question still needs source evidence.
+- For an optional suggestion, choose **New memory**, enter a short non-sensitive draft, then **Suggest from draft**. Gemini receives that draft. Approve or reject the proposed text. Saving sends the text to the configured embedding provider. Removing a memory leaves existing chat history intact. Never enter secrets.
+- In [Insights](http://localhost:3000/insights), choose two to six indexed resources and generate a comparison. Open a citation to check the original passage. Reports include interpretations, gaps, questions and possible disagreements when supported. The latest twelve reports are listed. Identical selections reuse saved results. Changes to source content or title and source deletion clear affected reports.
+- The comparison uses sampled passages. A report can omit relevant material. Review quoted evidence before relying on conclusions. A direct conflict label cannot determine which claim is true.
 
 ## What works
 
@@ -152,7 +161,7 @@ With Docker Desktop running and Compose v2 installed, configure .env as above an
 
 ### Phase 5.2
 
-Graph publication reconciles equivalent technical terms within each workspace. To update an older installation without rebuilding or sending material to Gemini, stop the API, back up PostgreSQL and run `python -m app.graph.canonical` from the backend environment. This one-time data repair consolidates derived graph IDs and retains source evidence. No schema changes beyond 012 are required.
+Graph publication reconciles equivalent technical terms within each workspace. To update an older installation without rebuilding or sending material to Gemini, stop the API, back up PostgreSQL and run `python -m app.graph.canonical` from the backend environment. This one-time data repair consolidates derived graph IDs and retains source evidence. The graph repair itself requires revision 012.
 
 The workspace count shows all entities and links. View counts describe the visible page. Connected neighborhoods are grouped before pagination. Use **Explore neighbors** when a component crosses the page boundary. The rebuild dialog describes replacement and can be dismissed with Escape.
 
@@ -160,7 +169,7 @@ Chat favors a direct opening. Explicit steps and numbered lists retain numbering
 
 ### Phase 5.1
 
-Run Alembic through 012 before starting the API. No embedding rebuild is required. Select **Resources → Enrich** on a sampled resource with remaining chunks to run another bounded pass. **Hide isolated** limits results to entities with relationships in the selected scope. A neighbor may be on a different page. Use **Explore neighbors** to focus on one entity.
+Revision 012 introduced incremental graph sampling. No embedding rebuild is required. Select **Resources → Enrich** on a sampled resource with remaining chunks to run another bounded pass. **Hide isolated** limits results to entities with relationships in the selected scope. A neighbor may be on a different page. Use **Explore neighbors** to focus on one entity.
 
 Chat adapts its depth to the request. Try asking how two concepts interact, then request a detailed explanation. The default `GEMINI_CHAT_MODEL=gemini-3.1-flash-lite` remains the tested fallback. Restore this value and restart if another model is unreliable. Embedding 2 stays at 768 dimensions. [Evaluation notes](backend/evaluation/README.md#phase-51) compare three configurations and two equal-budget graph tests.
 
@@ -248,8 +257,14 @@ Both methods returned the same expected-source ranks. Hybrid retrieval took 4.11
 
 ## Roadmap
 
-Phases 1 through 5.2 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries, related resources and evidence-backed graph exploration. Long-term memory and deployment work are later milestones. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).
+Phases 1 through 6 cover authentication, the knowledge library, interface refinement, hybrid chat, public sources, summaries, related resources and evidence-backed graph exploration. Phase 6 adds controlled memory and cross-resource insights. Phase 7 awaits manual approval. See [progress](TASKS.md) and the [original project specification](PROJECT_SPEC.md).
 
 ## Phase 5.1 verification
 
 82 backend tests passed. Four opt-in provider tests were skipped after the daily embedding quota error. All 11 Edge workflows passed against an isolated schema with local embeddings and live Gemini generation. The final routing adjustment passed four graph and interface checks plus a separate real graph inspection. A live Hindi answer cited the expected passage and a missing fact produced no citations. A nine-fact extraction returned six correct relationships. [Paired results](backend/evaluation/README.md#phase-51) show no aggregate Recall@5 improvement. Production npm audit reported four low-severity findings in the math rendering dependency chain.
+
+## Phase 6 verification
+
+The routine suite passed 96 backend tests with five live opt-ins skipped. The separate LIVE_INTELLIGENCE test passed using a disposable account, Gemini embeddings and Flash-Lite. A fresh question in English received a brief French answer citing the correct beacon interval. The controlled sources stated 42 and 60 seconds for the same beacon. Both claims were quoted and marked as a direct contradiction. The initial comparison took 2.35 seconds and a cached request took 15 ms in that run.
+
+All 13 production browser workflows passed across the initial run and one targeted rerun. The browser suite used local embeddings in an isolated schema, mocked draft/report UI data and live generation for existing chat and source workflows. A separate live four-format demo compared 35 excerpts in 4.04 seconds and cited the website, video and note. PDF citation validation was covered by fixtures. These timings are observations, not benchmarks.

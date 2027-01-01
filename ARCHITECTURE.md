@@ -180,3 +180,17 @@ Relationship cues now receive priority when the sentence allowance is exhausted.
 The server walks filtered adjacency breadth-first from high-degree vertices and orders components by size. The client receives paged nodes, bounded edges and separate totals. This uses memory proportional to the eligible graph on the server. Large components can span pages. Alternative curved label positions avoid occupied label and node areas where possible. Dense graphs can still have crossings.
 
 For local diagnosis enable DEBUG on app.graph.expand and app.routers.chat. Candidate decisions and saved citation IDs can be compared without logging passage bodies. IDs should remain private. The ordinary API and UI still mark only cited graph additions.
+
+## Phase 6 · Personal context
+
+Revision 013 adds memories and a user retrieval switch. GET and POST /api/v1/memories list or create records. PUT and DELETE /memories/{id} require membership in the authenticated user's personal workspace and matching user ID. Updates require the current version. Normalized text digests prevent exact duplicates. Indexing happens before publication and category-only edits keep their vector. The chat save path writes the conversation pair and memory together. A conversation reference becomes null if the thread is deleted. Removing the memory does not erase a chat transcript.
+
+POST /memories/suggest accepts only a supplied draft and returns a checked substring. Rejecting discards it in the client. Approval submits an explicit creation. No background mining occurs. PUT /memories/settings toggles retrieval. Memory commands and confirmations are omitted from prompt history. At most two recent preferences and semantically matched other records fill three slots of 400 characters each. Only matching profiles and dimensions qualify. The rewritten query normally hits the existing query cache. Personal context is separate untrusted data and cannot supply a verified citation. An empty library still produces insufficient evidence.
+
+## Phase 6 · Insights
+
+Revision 014 stores source-versioned JSON reports in PostgreSQL. POST /api/v1/insights validates two to six distinct completed documents. GET returns recent owner-scoped reports. Selected coverage uses the existing character limit. Cosine similarity across sampled sources, citation IDs from cached summaries and graph proof locations prioritize original excerpts. Generated summaries, memories and graph predicates do not serve as evidence. A single structured generation uses the existing model, timeout and reservation gateway. The server verifies excerpt IDs, requires two distinct document IDs for cross-source findings, and supplies location metadata. Gap and exploration items still need citations.
+
+Conflict validation requires two distinct sources and contiguous claims at sentence boundaries. Dates, differing conditions and uncertain scope limit classification. The strongest label requires matching numeric sentence patterns with one changed value or an explicit polarity difference. The UI always shows both sides and their context. Interpretation remains model-generated and requires inspection.
+
+The cache key combines report format, model and sorted document identities, titles and content hashes. Concurrent identical generation is guarded in-process. The API rechecks versions under row locks before committing. Source mutation and deletion remove affected reports in the same transaction. Graph-only enrichment and later summary availability do not invalidate original text. No scheduled reports run.

@@ -99,6 +99,11 @@ def passages(db, w, ids, docs):
         ).all()
     )
 
+    vectors = {
+        k: np.asarray(v) / max(float(np.linalg.norm(v)), 1e-12)
+        for k, v in vectors.items()
+    }
+
     def score(h):
         v = vectors[h.chunk_id]
         similarity = max(
@@ -115,8 +120,7 @@ def passages(db, w, ids, docs):
             + 0.1 * (str(h.chunk_id) in summarized)
         )
 
-    hits.sort(key=score, reverse=True)
-    return answers.excerpts(hits)
+    return answers.excerpts(sorted(hits, key=score, reverse=True))
 
 
 async def generate(spans):

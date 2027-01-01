@@ -87,3 +87,10 @@ A long publisher import encountered a provider failure after 96 of 227 chunks. S
 - Prefer fewer supported links over speculative product dependency claims. Retain original proof text and locations during reconciliation. No full regeneration or vector migration.
 - Keep hybrid anchors, traverse at most one hop, and compare five passage slots in each benchmark arm. Measure whether the model actually cited additions separately.
 - Reserve numbering for an explicit format or steps. A broad follow-up must preserve the subjects of the prior comparison. Preserve qualifying terms and distinguish examples from general requirements.
+
+## Phase 6
+
+- Use explicit commands and manual entries. AI draft suggestions are ephemeral until approval. The origin describes the saving action. Keep chat history and the memory lifecycle separate.
+- Reuse PostgreSQL, pgvector and existing quota policies. Do not rebuild document embeddings. A model switch skips incompatible memory records until their content is edited or recreated.
+- Keep synthesis and conflict assessment in one bounded call. Cache by selected source version and display server-owned citations. Label ambiguous claims conservatively and leave adjudication to the reader.
+- Preserve Phase 5.2 limitations for Phase 7 review. Sparse validated links, ambiguous aliases, dense layout crossings, uneven generation formats and the measured cost of graph traversal remain open. The previous equal-budget run found no aggregate graph recall gain.

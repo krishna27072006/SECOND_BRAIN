@@ -138,3 +138,13 @@ Open verification limits include daily Gemini embedding quota, project-specific 
 - [x] D · Verify backend, browser, production build, dependencies and documentation. See PROGRESS.md for release status.
 
 The equal-budget benchmark showed no recall improvement. Manual review is next. Phase 6 remains unstarted.
+
+## Phase 6 · Memory and intelligence
+
+- [x] A · Explicit memory, cross-chat retrieval, user controls, profile compatibility, isolation and refusal on failed writes.
+- [x] B · Search, category filters, editing, deletion, suggestion approval and retrieval switch.
+- [x] C · On-demand multi-resource synthesis, cached history and original source previews.
+- [x] D · Verified paired claims, direct, contextual and uncertain classifications.
+- [x] E · Production checks and targeted live verification. Publication recorded in PROGRESS.md.
+
+Pending manual approval for Phase 7. Retain Phase 5.2 follow-ups on sparse extraction, ambiguous normalization, edge crossings, generation variability and graph latency. Further evaluation should check semantic entailment, conflicting contexts and recall beyond the sampled passages.
