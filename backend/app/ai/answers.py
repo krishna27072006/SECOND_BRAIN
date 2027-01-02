@@ -140,7 +140,9 @@ def render(data, passages, layout, final=False, header="| Topic | Explanation |"
         for proof in block.evidence:
             ids.setdefault(proof.id, len(ids) + 1)
         complete = final or i < len(blocks) - 1 or "suggestions" in data
-        text = block.answer
+        text = quality.scope_claims(
+            block.answer, [passages[p.id][1] for p in block.evidence]
+        )
         if re.search(r"\[\[\d+\]\]", text + block.label):
             raise InvalidEvidence
         label = " ".join(block.label.split()).replace("|", " ").strip("#* ")
@@ -280,7 +282,14 @@ Respect depth_goal and any explicit revision task. Do not repeat the question.""
                 payload.get("requested_elements", []),
             )
             if "blocks" in data:
-                text, _ = render(data, passages, layout, header=header)
+                # Publish only completed and verified blocks. A lone refusal has no citations.
+                blocks = data["blocks"]
+                if quality.abstention(blocks) or (
+                    len(blocks) < 2 and "suggestions" not in data
+                ):
+                    continue
+                complete = blocks if "suggestions" in data else blocks[:-1]
+                text, _ = render({"blocks": complete}, passages, layout, True, header)
             elif "answer" in data and data.get("evidence"):
                 verified(proofs.validate_python(data["evidence"]), passages)
                 text = data["answer"]
@@ -293,6 +302,8 @@ Respect depth_goal and any explicit revision task. Do not repeat the question.""
                 emitted = text
         data = quality.bullets(from_json(raw), payload.get("requested_elements", []))
         if "blocks" in data:
+            if quality.abstention(data["blocks"]):
+                data["blocks"] = []
             output = Structured.model_validate(data)
             text, sources = render(data, passages, layout, True, header)
         else:

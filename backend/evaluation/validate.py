@@ -9,8 +9,9 @@ from .production import CASES, CONTEXT, DIR, answers, provider, run
 
 
 async def replay():
-    for name in ("lite", "qwen"):
-        rows = json.loads((DIR / f"after-{name}.json").read_text("utf8"))
+    for name in ("lite", "qwen", "combined"):
+        path = "combined-lite.json" if name == "combined" else f"after-{name}.json"
+        rows = json.loads((DIR / path).read_text("utf8"))
         results = []
         for row, (question, h, m) in zip(rows, CASES, strict=True):
 
@@ -19,7 +20,10 @@ async def replay():
 
             with patch.object(provider, "generate", cached):
                 async for kind, value in answers.answer(
-                    question, h, CONTEXT, memories=m
+                    question,
+                    h,
+                    combined()[row["case"] - 1] if name == "combined" else CONTEXT,
+                    memories=m,
                 ):
                     if kind == "result":
                         results.append(

@@ -20,15 +20,29 @@ def requirements(payload):
         needs.add("English")
     if payload["depth"] in {"expanded", "comprehensive"}:
         needs.add("mechanism")
-    if not re.search(
+    count = bullet_count(q)
+    if not count and not re.search(
         r"paragraph|table|sentence|bullet|instead|brief|ignore|format|numbered|list", q
     ):
         for m in payload.get("personal_context", []):
-            if m["category"] == "Preference" and re.search(
-                r"exactly (two|2) bullet", m["value"], re.IGNORECASE
+            if m["category"] == "Preference" and (
+                count := bullet_count(m["value"].lower())
             ):
-                needs.add("two bullets")
+                break
+    if count:
+        needs.add(f"{count} bullets")
     return needs
+
+
+def bullet_count(text):
+    match = re.search(r"\b(two|three|four|five|[2-5])[- ]bullet", text)
+    if not match or re.search(r"\b(?:no|avoid|never|without|not|don't)\b", text):
+        return 0
+    return (
+        int(match[1])
+        if match[1].isdigit()
+        else ("two", "three", "four", "five").index(match[1]) + 2
+    )
 
 
 def missing(needs, text):
@@ -38,7 +52,10 @@ def missing(needs, text):
         "Hindi": r"[\u0900-\u097F]{2,}",
         "English": r"[a-z]+ [a-z]+",
         "mechanism": r"\S+(?:\s+\S+){34}",
-        "two bullets": r"\A[-*•] [^\n]+\n+[-*•] [^\n]+\Z",
+        **{
+            f"{n} bullets": rf"\A(?:[-*•] [^\n]+\n+){{{n - 1}}}[-*•] [^\n]+\Z"
+            for n in range(2, 6)
+        },
     }
     return sorted(
         n for n in needs if not re.search(rules[n], text.strip(), re.IGNORECASE)
@@ -47,18 +64,19 @@ def missing(needs, text):
 
 def bullets(data, needs):
     blocks = data.get("blocks", [])
-    if (
-        "two bullets" in needs
-        and len(blocks) == 2
-        and all(
-            isinstance(b.get("answer"), str)
-            and "\n" not in b["answer"]
-            and not b["answer"].startswith(("- ", "* ", "• "))
-            for b in blocks
-        )
+    if f"{len(blocks)} bullets" in needs and all(
+        isinstance(b.get("answer"), str)
+        and "\n" not in b["answer"]
+        and not b["answer"].startswith(("- ", "* ", "• "))
+        for b in blocks
     ):
         data["blocks"] = [
-            {**b, "label": "", "answer": "- " + b["answer"]} for b in blocks
+            {
+                **b,
+                "label": "",
+                "answer": "- " + re.sub(r"</?(?:ul|li)>", " ", b["answer"]).strip(),
+            }
+            for b in blocks
         ]
     return data
 
@@ -79,3 +97,53 @@ def supported(text, quotes):
         if " ".join(quote.split()) not in evidence:
             return False
     return True
+
+
+def abstention(blocks):
+    """A lone statement about absent evidence is not a sourced factual answer."""
+    if len(blocks) != 1:
+        return False
+    answer = blocks[0].get("answer", "").strip()
+    return bool(
+        re.fullmatch(
+            r"(?:the |these )?(?:provided |selected |available |supplied |retrieved )?(?:documents?|sources?|excerpts?|passages?|material|notes?|context|information|evidence|texts?) (?:do|does|did) not (?:provide|contain|specify|mention|include|state|give|indicate|cover|list|disclose|address) [^.!?;]+[.!]?",
+            answer,
+            re.IGNORECASE,
+        )
+    ) and not re.search(r"\b(?:but|however|although|whereas)\b", answer, re.IGNORECASE)
+
+
+def scope_claims(text, quotes):
+    """Narrow English architecture assertions without editing code or source quotations."""
+    if any(marker in text for marker in ("|", "\n", "`", "$", "[[")):
+        return text
+    sentences = re.split(r"(?<=[.!?]) +", text)
+    kept = []
+    for sentence in sentences:
+        match = re.search(
+            r"\b(causal mask|cross-attention|self-attention)\b", sentence, re.IGNORECASE
+        )
+        if not match:
+            kept.append(sentence)
+            continue
+        before = sentence[: match.start()]
+        name = re.search(
+            r"\b(?:like|such as|model) ([A-Z][\w-]+),? (?:uses|relies|depends|requires)",
+            before,
+        )
+        exclusive = re.search(
+            r"\b(?:relies solely|exclusively uses|only uses)\b", before
+        )
+        if name and not any(
+            name[1] in q and match[1].lower() in q.lower() for q in quotes
+        ):
+            kept.append(
+                f"The excerpts do not establish whether {name[1]} uses {'a ' if match[1].lower() == 'causal mask' else ''}{match[1].lower()}."
+            )
+        elif exclusive and not any(exclusive[0].lower() in q.lower() for q in quotes):
+            kept.append(
+                f"The excerpts do not establish exclusive reliance on {match[1].lower()}."
+            )
+        else:
+            kept.append(sentence)
+    return " ".join(kept)

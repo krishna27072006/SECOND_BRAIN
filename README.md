@@ -268,3 +268,7 @@ Phases 1 through 6 cover authentication, the knowledge library, interface refine
 The routine suite passed 96 backend tests with five live opt-ins skipped. The separate LIVE_INTELLIGENCE test passed using a disposable account, Gemini embeddings and Flash-Lite. A fresh question in English received a brief French answer citing the correct beacon interval. The controlled sources stated 42 and 60 seconds for the same beacon. Both claims were quoted and marked as a direct contradiction. The initial comparison took 2.35 seconds and a cached request took 15 ms in that run.
 
 All 13 production browser workflows passed across the initial run and one targeted rerun. The browser suite used local embeddings in an isolated schema, mocked draft/report UI data and live generation for existing chat and source workflows. A separate live four-format demo compared 35 excerpts in 4.04 seconds and cited the website, video and note. PDF citation validation was covered by fixtures. These timings are observations, not benchmarks.
+
+### Phase 6.5.2 · Optional chat routing
+
+Run the normal Alembic upgrade to apply revision 015. Gemini remains the default. To allow optional Groq chat, configure the server-side key and limits in [.env.example](.env.example). Confirm free access and provider data terms before use. The cloud control in Chat asks before sharing a single turn, including recent chat and retrieved text. Leave it off to keep generation on Gemini. The answer header shows the actual model. See [results and limitations](backend/evaluation/INTELLIGENCE.md).

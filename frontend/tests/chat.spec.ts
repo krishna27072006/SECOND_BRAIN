@@ -68,6 +68,7 @@ test("Chat with indexed note and paginated PDF, preview, persist and delete", as
   await expect(answer).toContainText("Soto");
   await expect(answer).toContainText("2031");
   await expect(button("Copy response")).toBeVisible();
+  await expect(page.getByText(/Gemini · /)).toBeVisible();
   await audit(page);
   await capture("chat");
   const pdf = page.getByRole("button", { name: /Harbor pilot plan.*Page 2/ });
@@ -164,6 +165,14 @@ test("Chat with indexed note and paginated PDF, preview, persist and delete", as
         .join(""),
     }),
   );
+  const share = button("Allow Groq for next message");
+  await expect(share).toHaveAttribute("aria-pressed", "false");
+  page.once("dialog", async (dialog) => {
+    expect(dialog.message()).toContain("retrieved library excerpts");
+    await dialog.dismiss();
+  });
+  await share.click();
+  await expect(share).toHaveAttribute("aria-pressed", "false");
   const retried = page.waitForRequest("**/api/v1/chat");
   await button("Retry").click();
   const original = (await sent).postDataJSON();

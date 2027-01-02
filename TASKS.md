@@ -154,4 +154,11 @@ Pending manual approval for Phase 7. Retain Phase 5.2 follow-ups on sparse extra
 - [x] Verify catalogs, isolate development transport and freeze 30 synthetic cases.
 - [x] Record five completed screens, four first-call timeouts and two matched 12-case runs. Review [scores, responses and limits](backend/evaluation/BENCHMARK.md).
 - [x] Trace preference inclusion, Model X sampling and conservative validation with rollback tests. Run backend regression and replay.
-- [ ] Await user review. Deferred Decision 2, NVIDIA Qwen4 and longer replications after provider stops. No model switch or Phase 6.5.2 work.
+- [x] Benchmark reviewed and Phase 6.5.2 approved.
+
+## Phase 6.5.2 · Advanced chat and retrieval
+
+- [x] Compare real providers on longer prompts, preserve opt-in controls and Gemini defaults.
+- [x] Implement bounded decomposition, context selection, scoped citations, instruction checks and response provenance.
+- [x] Compare 33 local retrieval cases, replay saved drafts and test combined evidence. [Findings and limits](backend/evaluation/INTELLIGENCE.md).
+- [x] Verify migration 015, backend tests, production build, lint, TypeScript, Edge and accessibility. Review before any further phase.

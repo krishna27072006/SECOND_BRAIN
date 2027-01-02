@@ -114,6 +114,14 @@ def test_quality_rules():
     from app.ai import quality
 
     evidence = ["The fee is 12 credits. A student with ID pays nothing."]
+    named = "A decoder like Nova relies on a causal mask."
+    assert (
+        quality.scope_claims(
+            named, ["Nova completes text.", "A causal mask blocks future tokens."]
+        )
+        != named
+    )
+    assert quality.scope_claims(named, [named]) == named
     assert not quality.supported("The fee is 99 credits.", evidence)
     assert quality.supported("A student with ID pays 0 credits.", evidence)
     assert not quality.supported("Accuracy was 92%.", ["The score was 78%."])
@@ -124,7 +132,7 @@ def test_quality_rules():
     assert not quality.missing(
         {"English", "comparison"}, "While both work, each differs."
     )
-    assert "two bullets" not in quality.requirements(
+    assert "2 bullets" not in quality.requirements(
         {
             "question": "Use one paragraph",
             "depth": "standard",
@@ -177,3 +185,19 @@ def test_no_memory_transfer(reader, monkeypatch):
     events = ask(reader, allow_groq=True)
     assert events[-1]["generated_by"].startswith("Gemini")
     assert events[-2]["text"].count("- ") == 2
+
+
+def test_cited_abstention(reader, monkeypatch):
+    note(reader)
+
+    async def generate(*args):
+        yield RAW.replace(
+            "42 seconds.",
+            "The provided documents do not state the salary of the coordinator.",
+        )
+
+    monkeypatch.setattr(provider, "generate", generate)
+    events = ask(reader, question="What is the salary?")
+    assert not events[-1]["sources"]
+    assert len([e for e in events if e["type"] == "delta"]) == 1
+    assert "enough evidence" in events[-2]["text"]
