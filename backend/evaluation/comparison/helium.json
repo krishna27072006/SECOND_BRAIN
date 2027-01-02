@@ -1,0 +1,9 @@
+[
+  {
+    "id": 1,
+    "model": "gemini-helium",
+    "error": "timeout",
+    "seconds": 35.19,
+    "score": 0
+  }
+]

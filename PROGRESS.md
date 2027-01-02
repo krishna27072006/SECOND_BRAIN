@@ -266,3 +266,6 @@ Recovered the unchanged staged checkpoint and confirmed no outstanding implement
 
 ## Phase 6.5.1 A
 Confirmed free-account authorization and listed official catalogs. All three returned 200. No DeepSeek listing on this NVIDIA account. Added evaluation/generation.py, suite.py, compare.py and tests/test_comparison.py. Thirty frozen synthetic tasks, separate generation transport, no production changes. Eight targeted checks passed including preference inclusion and unforced style, plus exact Model X evidence through real sampling and validation with two and six resources. Ruff fixes applied. First five-case screens underway in evaluation/comparison. Next check provider stops, review answers, run only finalists and test Decision 2 separately if Gemini remains available.
+
+## Phase 6.5.1 B
+Checkpoint A 8b30e87. Saved comparison JSON from five completed screens and four first-call timeouts. Offline replay via evaluation/report.py confirmed 88 Nemotron Ultra, 85 Flash-Lite, 81.4 GPT-OSS 20B, 79 Qwen 3.8, 70 GPT-OSS 120B. Two consecutive 35 s timeouts per affected provider stopped Gemini and NVIDIA. Defer Decision 2 and Qwen4. Next finish only the two eligible Groq finalists through case 12, review stored answers, run regression and secret scan. Their JSON files remain live until those runs finish.

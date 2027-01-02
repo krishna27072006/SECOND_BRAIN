@@ -1,0 +1,85 @@
+[
+  {
+    "id": 1,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "response": "{\"answer\": \"No, not all Transformers require both an encoder and a decoder. The original Transformer uses both halves for translation: the encoder reads the source and the decoder generates the target token by token. In contrast, decoder‑only models like Orion perform text completion directly; for example, given \\\"snow is\\\" it predicts \\\"white\\\".\", \"sources\": [\"A\", \"B\"]}",
+    "tokens": 572,
+    "seconds": 5.216,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "id": 2,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "response": "{\"answer\": \"- Retrieval looks up an external index before generating; for a lost pass it fetches the replacement policy.\\n- Self-attention weighs tokens already in the context; in \\\"replace a lost pass\\\" it links \\\"replace\\\" to \\\"pass\\\" without searching an external index.\", \"sources\": [\"C\", \"D\"]}",
+    "tokens": 489,
+    "seconds": 3.908,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "id": 3,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "response": "{\"answer\": \"direct contradiction\", \"sources\": [\"E\", \"F\"]}",
+    "tokens": 365,
+    "seconds": 4.923,
+    "score": 52.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "id": 4,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "response": "{\"answer\": \"Two directed full-name subset edges: Machine Learning -> Artificial Intelligence; Deep Learning -> Machine Learning. ML is not safe to merge across documents because in one document ML stands for Machine Learning, while in another it stands for Maximum Likelihood, leading to ambiguity.\", \"sources\": [\"J\", \"K\"]}",
+    "tokens": 712,
+    "seconds": 7.27,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "id": 5,
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "response": "{\"answer\": \"Solar panels charge the harbor battery at noon, enabling ferries to draw power from it at sunset. An unanswered question is what measured capacity gain the proposed second battery will deliver.\", \"sources\": [\"H\", \"L\", \"M\"]}",
+    "tokens": 814,
+    "seconds": 9.113,
+    "score": 88.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  }
+]

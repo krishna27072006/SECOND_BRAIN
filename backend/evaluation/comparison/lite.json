@@ -1,0 +1,85 @@
+[
+  {
+    "id": 1,
+    "model": "gemini-3.1-flash-lite",
+    "response": "{\n  \"answer\": \"No, not all Transformers require both an encoder and a decoder. While the original Transformer architecture utilized both components for translation tasks, decoder-only models like Orion perform text completion without a separate encoder. For instance, the original architecture would process a source sentence to generate a translation, whereas Orion can directly complete the phrase 'snow is' with 'white'.\",\n  \"sources\": [\n    \"A\",\n    \"B\"\n  ]\n}",
+    "tokens": 283,
+    "seconds": 1.024,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "id": 2,
+    "model": "gemini-3.1-flash-lite",
+    "response": "{\n  \"answer\": \"• Retrieval searches an external index to find information, such as fetching a replacement policy when you have a lost pass. • Self-attention weights tokens already present in the current context, such as connecting the word replace to pass in the phrase replace a lost pass, without searching an external index.\",\n  \"sources\": [\n    \"C\",\n    \"D\"\n  ]\n}",
+    "tokens": 280,
+    "seconds": 1.121,
+    "score": 85.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  {
+    "id": 3,
+    "model": "gemini-3.1-flash-lite",
+    "response": "{\n  \"answer\": \"The statements represent a direct contradiction because they report different accuracy values for Model X on the exact same test set and seed.\",\n  \"sources\": [\n    \"E\",\n    \"F\"\n  ]\n}",
+    "tokens": 214,
+    "seconds": 1.103,
+    "score": 52.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "id": 4,
+    "model": "gemini-3.1-flash-lite",
+    "response": "{\n  \"answer\": \"Two directed subset edges are Deep Learning -> Machine Learning and Machine Learning -> Artificial Intelligence. ML is not safe to merge across documents because it can refer to either Machine Learning or Maximum Likelihood depending on the context.\",\n  \"sources\": [\n    \"J\",\n    \"K\"\n  ]\n}",
+    "tokens": 237,
+    "seconds": 0.719,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "id": 5,
+    "model": "gemini-3.1-flash-lite",
+    "response": "{\n  \"answer\": \"The harbor battery serves as the operational link between solar energy collection at noon and ferry usage at sunset. It remains unknown whether adding a second battery would result in a measurable increase in capacity.\",\n  \"sources\": [\n    \"H\",\n    \"L\",\n    \"M\"\n  ]\n}",
+    "tokens": 234,
+    "seconds": 0.865,
+    "score": 88.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "id": 1,
+    "model": "gemini-3.6-flash",
+    "error": "timeout",
+    "seconds": 35.096,
+    "score": 0
+  }
+]
