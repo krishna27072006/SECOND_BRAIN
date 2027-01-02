@@ -108,3 +108,72 @@ def test_neighbor_and_duplicates(reader):
             first.id,
             second.id,
         ]
+
+
+def test_quality_rules():
+    from app.ai import quality
+
+    evidence = ["The fee is 12 credits. A student with ID pays nothing."]
+    assert not quality.supported("The fee is 99 credits.", evidence)
+    assert quality.supported("A student with ID pays 0 credits.", evidence)
+    assert not quality.supported("Accuracy was 92%.", ["The score was 78%."])
+    assert quality.missing(
+        {"Hindi", "example", "mechanism", "comparison"}, "Too short."
+    ) == ["Hindi", "comparison", "example", "mechanism"]
+    assert not quality.missing({"Hindi", "example"}, "उदाहरण के लिए")
+    assert not quality.missing(
+        {"English", "comparison"}, "While both work, each differs."
+    )
+    assert "two bullets" not in quality.requirements(
+        {
+            "question": "Use one paragraph",
+            "depth": "standard",
+            "personal_context": [
+                {"category": "Preference", "value": "Exactly two bullets."}
+            ],
+        }
+    )
+
+
+def test_bounded_revision(reader, monkeypatch):
+    note(reader)
+    calls = []
+
+    async def generate(*args):
+        calls.append(1)
+        yield (
+            RAW
+            if len(calls) == 1
+            else RAW.replace("42 seconds.", "For example, wait 42 seconds.")
+        )
+
+    monkeypatch.setattr(provider, "generate", generate)
+    events = ask(reader, question="Give an example of the beacon interval.")
+    assert len(calls) == 2
+    assert "For example" in events[-2]["text"]
+    assert sum(e["type"] == "delta" for e in events) == 1
+
+
+def test_no_memory_transfer(reader, monkeypatch):
+    note(reader)
+    assert reader.post(
+        "/api/v1/memories",
+        json={"category": "Preference", "content": "Use exactly two bullets."},
+    ).is_success
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr("test"))
+
+    def forbidden(*args):
+        raise AssertionError
+
+    monkeypatch.setattr(routing, "alternate", forbidden)
+
+    async def generate(*args):
+        yield RAW.replace(
+            '}],"suggestions"',
+            '},{"label":"Detail","evidence":[{"id":"S1.1"}],"answer":"The beacon flashes."}],"suggestions"',
+        )
+
+    monkeypatch.setattr(provider, "generate", generate)
+    events = ask(reader, allow_groq=True)
+    assert events[-1]["generated_by"].startswith("Gemini")
+    assert events[-2]["text"].count("- ") == 2

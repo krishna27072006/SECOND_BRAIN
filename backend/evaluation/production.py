@@ -65,7 +65,7 @@ CASES = [
 DIR = Path(__file__).parent / "production"
 
 
-async def run(name, stage, n):
+async def run(name, stage, n, contexts=None):
     vendor, model = MODELS[name]
     key = dotenv_values(DIR.parents[2] / ".env")[vendor.upper() + "_API_KEY"]
     DIR.mkdir(exist_ok=True)
@@ -92,7 +92,9 @@ async def run(name, stage, n):
 
         try:
             with patch.object(provider, "generate", generate):
-                async for kind, value in answers.answer(q, h, CONTEXT, memories=m):
+                async for kind, value in answers.answer(
+                    q, h, contexts[i] if contexts else CONTEXT, memories=m
+                ):
                     if kind == "result":
                         record.update(answer=value[0], refs=[s.quote for s in value[1]])
         except Failure as exc:

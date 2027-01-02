@@ -76,7 +76,10 @@ async def generate(system, payload, schema):
         stream = await guarded(
             model,
             1,
-            len(system) + len(body),
+            len(system)
+            + len(body)
+            + len(json.dumps(schema))
+            + config.max_output_tokens,
             lambda: api.models.generate_content_stream(
                 model=model, contents=body, config=config
             ),

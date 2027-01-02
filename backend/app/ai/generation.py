@@ -1,4 +1,4 @@
-"""Isolated developer transport. No production provider selection or library access."""
+"""Fixed-origin provider transport. Callers own consent and persistent budgets."""
 
 import json
 import time

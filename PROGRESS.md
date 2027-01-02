@@ -283,3 +283,6 @@ A 2317ff1. Shared transport, per-send Groq disclosure, task routing, quota reser
 
 ## Phase 6.5.2 C
 B cc1ad20. Added reference resolution, bounded hybrid subqueries, topic anchors, scoped adjacent context, within-document deduplication and adaptive limits. Saved 33 matched local-model rollback probes in evaluation/production. Paired complete coverage @2 improved 8/10 to 10/10, @5 stable, paired median warm time 3.08 to 7.57 ms. No extra reranker justified. Chat passed, one opt-in skipped. Fixed a repeated-text fixture and reran routing/scope/neighbor tests (3 passed). Next add answer checks, confirm preference and citation support, repeat controlled prompts.
+
+## Phase 6.5.2 D
+C 21f55f0. Added teaching and scope instructions, preference-aware formatting, literal number and quote checks and one optional guarded revision before publication. Prompt-only probes missed the two-bullet rule. Deterministic replay produced two bullets for both models and resolved a false rejection of 'pays 0 credits' vs 'pays nothing'. Kept raw failures for audit. 37 targeted passes, 1 live skip, Ruff clean. Next verify combined top-five answers, browser regression (isolated sb_review_652, server 43884), restore API, document and push.

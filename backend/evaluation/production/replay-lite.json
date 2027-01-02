@@ -1,0 +1,32 @@
+[
+  {
+    "case": 1,
+    "answer": "No, not all Transformers require both an encoder and a decoder. While the original Transformer architecture utilized an encoder to read source text and a decoder to generate target text, other variants exist. For instance, decoder-only models are designed for text completion tasks, and encoder-only models are used for tasks such as text classification. [[1]] [[2]] [[3]]\n\n### Practical Examples\n\nIn a translation task, an encoder-decoder model reads the source language and generates the target language token by token. In a completion task, a decoder-only model like Orion processes a prompt such as 'snow is' and predicts the next token, 'white', without needing a separate encoder. Encoder-only models operate differently by classifying text without generating translations. [[1]] [[2]] [[3]]\n\n### Mechanisms and Limitations\n\nDecoder models rely on a causal mask to prevent the model from attending to future tokens during generation. In contrast, self-attention mechanisms weight tokens based on context. These mechanisms do not guarantee the accuracy of generated information, as they cannot verify if the data they process is current or correct. [[3]] [[4]]",
+    "refs": [
+      "The original Transformer used an encoder and decoder for translation. The encoder reads the source. The decoder generates the target one token at a time.",
+      "Orion is a decoder-only Transformer that completes text. It has no separate encoder. For example it completes 'snow is' with 'white'.",
+      "A causal mask prevents a decoder position from attending to later positions. The original translation decoder uses cross-attention to read encoder output. Encoder-only models can classify text without generating a translation.",
+      "Self-attention compares each query vector to key vectors. Normalized scores weight the corresponding values. These weights depend on context and cannot guarantee that a quoted policy is still current."
+    ]
+  },
+  {
+    "case": 2,
+    "answer": "- Retrieval-augmented generation (RAG) functions by querying an external index to inject data into the prompt, whereas self-attention operates internally by calculating normalized scores between query and key vectors within the existing context. The second mechanism can work correctly while producing a wrong answer because self-attention only weights the relevance of tokens currently present in the context window; it lacks the capability to verify if the retrieved information is current or accurate. For example, if a student asks about the fee for a lost pass, RAG might retrieve an expired policy stating the fee is 8 credits instead of the current 12 credits. Even if the model's self-attention mechanism perfectly connects the word 'fee' to the '8 credits' value in the retrieved text, the final answer remains factually incorrect because the underlying evidence is stale. [[1]] [[2]] [[3]] [[4]] [[5]]\n\n- The primary limitation is that neither mechanism inherently guarantees the truth or currency of the information being processed. RAG is limited by the quality and freshness of the external index, while self-attention is limited by the scope of the provided context. There is an evidence gap regarding how to programmatically detect when retrieved context is stale or how to automatically trigger a re-indexing process to prevent these errors. [[3]] [[5]]",
+    "refs": [
+      "Retrieval searches an external index before generation. For a lost pass, it fetches the replacement policy.",
+      "Self-attention weights tokens already in context. In 'replace a lost pass', it can connect replace to pass. It does not search an external index.",
+      "Retrieval-augmented generation (RAG) searches for external passages, puts them into the prompt and generates an answer conditioned on that context. For lost passes a stale replacement policy can produce the wrong fee even if attention works correctly.",
+      "At the pass office the current replacement fee is 12 credits. A student showing ID pays nothing. The previous policy charged 8 credits and has expired.",
+      "Self-attention compares each query vector to key vectors. Normalized scores weight the corresponding values. These weights depend on context and cannot guarantee that a quoted policy is still current."
+    ]
+  },
+  {
+    "case": 3,
+    "answer": "Retrieval-augmented generation (RAG) and self-attention operate at different stages of the generation process. RAG functions by searching an external index to retrieve relevant passages, which are then inserted into the model's prompt as context. Once this context is provided, the self-attention mechanism weights the tokens within that combined input to generate a response. While self-attention allows the model to connect related concepts within the provided text, it cannot verify the accuracy or currency of the retrieved information, meaning it will process stale or incorrect data if that is what the retrieval step provides. [[1]] [[2]]\n\n### Practical Example: Pass Replacement Fees\n\nIf a user requests a replacement pass fee, RAG retrieves the policy from the index. If the system retrieves the expired policy, the model may incorrectly quote a fee of 8 credits. Under the current policy, the standard fee is 12 credits, while students with valid ID are exempt and pay 0 credits. Even if the self-attention mechanism functions perfectly to link the user's query to the retrieved text, the output remains inaccurate because the underlying retrieval source is outdated. [[1]] [[3]]",
+    "refs": [
+      "Retrieval-augmented generation (RAG) searches for external passages, puts them into the prompt and generates an answer conditioned on that context. For lost passes a stale replacement policy can produce the wrong fee even if attention works correctly.",
+      "Self-attention compares each query vector to key vectors. Normalized scores weight the corresponding values. These weights depend on context and cannot guarantee that a quoted policy is still current.",
+      "At the pass office the current replacement fee is 12 credits. A student showing ID pays nothing. The previous policy charged 8 credits and has expired."
+    ]
+  }
+]
