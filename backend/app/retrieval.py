@@ -205,11 +205,26 @@ def retrieve(
         if passages is not None:
             return passages
     query = dialogue.rewrite(question, previous, previous_answer)
-    model, rows = embeddings.cached(workspace, [query], query=True)
+    parts = dialogue.decompose(previous or question)
+    if (
+        previous
+        and re.search(r"\b(former|latter|first|second)\b", question, re.IGNORECASE)
+        and "both" not in question.lower()
+    ):
+        parts = []
+    model, rows = embeddings.cached(workspace, [query, *parts], query=True)
     if model != embeddings.profile()[0]:
         raise ValueError("Query model mismatch")
     scope = candidates(db, workspace, ids, rows[0])
     ranking = fuse(semantic(db, scope, rows[0]), keywords(db, scope, query))
+    anchors = []
+    if parts:
+        groups = [
+            fuse(semantic(db, scope, v), keywords(db, scope, p))
+            for p, v in zip(parts, rows[1:], strict=True)
+        ]
+        anchors = [g[0] for g in groups if g]
+        ranking = fuse(ranking, *groups)
     depth = dialogue.depth(question)
     count = {"brief": 4, "standard": TOP_K, "expanded": 10, "comprehensive": 12}[depth]
     if depth in ("expanded", "comprehensive") or dialogue.connection(question):
@@ -251,6 +266,10 @@ def retrieve(
 
             chosen.append(max((k for k in order if k not in chosen), key=score))
         ranking = list(dict.fromkeys(chosen + ranking))
+    if anchors:
+        ranking = list(dict.fromkeys(anchors + ranking))
+    if (parts or depth in ("expanded", "comprehensive")) and ranking:
+        ranking = complete_context(db, scope, ranking, count)
     best = ranking[:count]
     if len(ids) > 1:
         # Reserve one semantic candidate per selected document, even if a
@@ -268,7 +287,13 @@ def retrieve(
     added = set()
     if graph and not broad:
         best, added = augment(db, workspace, scope, query, best, ranking)
-    limit = min(4000, CONTEXT_CHARS // max(1, len(best)))
+    # Reserve more context for comparisons and deep answers. Keep selected-source coverage.
+    budget = (
+        CONTEXT_CHARS
+        if parts or len(ids) > 1
+        else {"brief": 8000, "standard": 16000}.get(depth, CONTEXT_CHARS)
+    )
+    limit = min(4000, budget // max(1, len(best)))
     data = db.execute(
         select(
             Chunk.id,
@@ -304,3 +329,36 @@ def retrieve(
         for key, doc, title, page, url, kind, seconds, times, content in data
     }
     return [passages[key] for key in best if key in passages]
+
+
+def complete_context(db, scope, ranking, count):
+    """Drop repeated text inside a document and continue a clipped lead passage."""
+    rows = db.execute(
+        scope.add_columns(Chunk.document_id, Chunk.position, Chunk.content).where(
+            Chunk.id.in_(ranking)
+        )
+    ).all()
+    data = {key: (doc, pos, body) for key, doc, pos, body in rows}
+    seen = set()
+    chosen = []
+    for key in ranking:
+        if key not in data:
+            continue
+        doc, pos, body = data[key]
+        sig = (doc, " ".join(body.split()))
+        if sig not in seen:
+            seen.add(sig)
+            chosen.append(key)
+    if chosen:
+        doc, pos, body = data[chosen[0]]
+        if len(body) >= 400 and not body.rstrip().endswith((".", "?", "!", "।")):
+            neighbor = db.scalar(
+                scope.where(
+                    Chunk.document_id == doc,
+                    Chunk.position == pos + 1,
+                    Chunk.content != body,
+                )
+            )
+            if neighbor and neighbor not in chosen[:count]:
+                chosen.insert(3, neighbor)
+    return list(dict.fromkeys(chosen))

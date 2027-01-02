@@ -280,3 +280,6 @@ Production prompt harness and synthetic responses in evaluation/production. Same
 
 ## Phase 6.5.2 B
 A 2317ff1. Shared transport, per-send Groq disclosure, task routing, quota reservations and health cooldowns, provenance in migration 015 and response header. Gemini default for all unshared turns, structured tasks, follow-ups and personal context. 38 targeted passes / 1 opt-in skip. Migration applied, types and lint passed. Next benchmark scoped decomposition, deduplication and evidence coverage with cached local vectors.
+
+## Phase 6.5.2 C
+B cc1ad20. Added reference resolution, bounded hybrid subqueries, topic anchors, scoped adjacent context, within-document deduplication and adaptive limits. Saved 33 matched local-model rollback probes in evaluation/production. Paired complete coverage @2 improved 8/10 to 10/10, @5 stable, paired median warm time 3.08 to 7.57 ms. No extra reranker justified. Chat passed, one opt-in skipped. Fixed a repeated-text fixture and reran routing/scope/neighbor tests (3 passed). Next add answer checks, confirm preference and citation support, repeat controlled prompts.

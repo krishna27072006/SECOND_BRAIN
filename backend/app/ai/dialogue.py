@@ -40,7 +40,7 @@ def continuation(text):
         not words - STYLE
         or bool(
             re.search(
-                r"\b(?:all (?:three|of them)|each (?:concept|technology)|(?:first|second|third|fourth) (?:concept|section|point|item))\b",
+                r"\b(?:the (?:former|latter)|(?:go|dig) deeper on both|(?:the )?(?:first|second) one|all (?:three|of them)|each (?:concept|technology)|(?:first|second|third|fourth) (?:concept|section|point|item))\b",
                 text,
                 re.IGNORECASE,
             )
@@ -155,6 +155,17 @@ def rewrite(question, topic, previous):
     query = question
     if topic:
         target = focus(question, previous)
+        if not target and re.search(
+            r"\b(?:the (?:former|latter)|(?:first|second) one)\b",
+            question,
+            re.IGNORECASE,
+        ):
+            pair = decompose(topic)
+            if len(pair) == 2:
+                target = pair[
+                    int(bool(re.search("latter|second", question, re.IGNORECASE)))
+                ]
+                return target + " " + question
         headings = re.findall(r"(?m)^(?:### |\| \*\*|\d+\. \*\*)([^*\n|]+)", previous)
         subject = target or " ".join(headings[:8]) or previous[:350]
         query = f"{topic[:450]}\n{subject[:450]}\n{question}"
@@ -173,3 +184,32 @@ def narrow_revision(question, history):
     return not re.search(
         r"\b(all|each|both|three|compare|table)\b", question, re.IGNORECASE
     )
+
+
+def decompose(question):
+    """Only split explicit independent questions and named comparisons."""
+    if len(question) > 600:
+        return []
+    pieces = [
+        p.strip()
+        for p in re.split(
+            r"\?\s+|;\s+|\s+and\s+(?=what |how |where |when |why |which )",
+            question,
+            flags=re.IGNORECASE,
+        )
+        if p.strip()
+    ]
+    if len(pieces) == 1:
+        match = re.fullmatch(
+            r"(?:compare|contrast|difference between)\s+(.+?)\s+(?:and|vs\.?)\s+(.+?)[?.]?",
+            question,
+            re.IGNORECASE,
+        )
+        if not match:
+            return []
+        pieces = list(match.groups())
+    if 2 <= len(pieces) <= 3 and all(
+        set(re.findall(r"[\w-]+", p.lower())) - STYLE for p in pieces
+    ):
+        return list(dict.fromkeys(pieces))
+    return []

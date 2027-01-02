@@ -1,0 +1,483 @@
+[
+  {
+    "question": "What interval does MR71 use?",
+    "required": [
+      0
+    ],
+    "ids": [
+      0,
+      24,
+      22,
+      21,
+      31
+    ],
+    "ms": 4.028
+  },
+  {
+    "question": "How many seconds between signals from MR17?",
+    "required": [
+      1
+    ],
+    "ids": [
+      1,
+      0,
+      31,
+      24,
+      27
+    ],
+    "ms": 3.25
+  },
+  {
+    "question": "How do scientists reach the Arctic outpost?",
+    "required": [
+      2
+    ],
+    "ids": [
+      2,
+      6,
+      27,
+      25,
+      11
+    ],
+    "ms": 3.134
+  },
+  {
+    "question": "What material is the Quartz lens made of?",
+    "required": [
+      3
+    ],
+    "ids": [
+      3,
+      4,
+      16,
+      12,
+      21
+    ],
+    "ms": 2.555
+  },
+  {
+    "question": "What colour is Quill's lens?",
+    "required": [
+      4
+    ],
+    "ids": [
+      4,
+      3,
+      12,
+      21,
+      9
+    ],
+    "ms": 2.407
+  },
+  {
+    "question": "Which weekday is the southern observatory shut?",
+    "required": [
+      5
+    ],
+    "ids": [
+      5,
+      6,
+      25,
+      7,
+      23
+    ],
+    "ms": 2.824
+  },
+  {
+    "question": "When is maintenance at the northern observatory?",
+    "required": [
+      6
+    ],
+    "ids": [
+      6,
+      5,
+      25,
+      28,
+      23
+    ],
+    "ms": 2.762
+  },
+  {
+    "question": "Which limit applies under AX921?",
+    "required": [
+      7
+    ],
+    "ids": [
+      7,
+      8,
+      32,
+      29,
+      1
+    ],
+    "ms": 2.467
+  },
+  {
+    "question": "How many retries does AX912 allow?",
+    "required": [
+      8
+    ],
+    "ids": [
+      8,
+      7,
+      29,
+      33,
+      27
+    ],
+    "ms": 2.601
+  },
+  {
+    "question": "Which substrate gave the best growth in the grassland experiment?",
+    "required": [
+      9
+    ],
+    "ids": [
+      9,
+      21,
+      22,
+      3,
+      4
+    ],
+    "ms": 2.882
+  },
+  {
+    "question": "Where was JQ4 delivered?",
+    "required": [
+      10
+    ],
+    "ids": [
+      10,
+      11,
+      28,
+      30,
+      33
+    ],
+    "ms": 2.523
+  },
+  {
+    "question": "What transport was used for JQ9?",
+    "required": [
+      11
+    ],
+    "ids": [
+      11,
+      4,
+      3,
+      25,
+      22
+    ],
+    "ms": 2.976
+  },
+  {
+    "question": "Who designed Orchid?",
+    "required": [
+      12
+    ],
+    "ids": [
+      12,
+      13,
+      21,
+      3,
+      9
+    ],
+    "ms": 2.606
+  },
+  {
+    "question": "Who leads the Moss design team?",
+    "required": [
+      13
+    ],
+    "ids": [
+      13,
+      12,
+      2,
+      21,
+      17
+    ],
+    "ms": 2.426
+  },
+  {
+    "question": "What is the archive size for T1008?",
+    "required": [
+      14
+    ],
+    "ids": [
+      14,
+      15,
+      8,
+      7,
+      16
+    ],
+    "ms": 2.835
+  },
+  {
+    "question": "How large is T1080?",
+    "required": [
+      15
+    ],
+    "ids": [
+      15,
+      14,
+      8,
+      27,
+      1
+    ],
+    "ms": 2.469
+  },
+  {
+    "question": "How are delicate pictures protected in the collection?",
+    "required": [
+      16
+    ],
+    "ids": [
+      16,
+      8,
+      28,
+      15,
+      7
+    ],
+    "ms": 3.02
+  },
+  {
+    "question": "What does the Azalea award support?",
+    "required": [
+      17
+    ],
+    "ids": [
+      17,
+      18,
+      20,
+      22,
+      16
+    ],
+    "ms": 2.798
+  },
+  {
+    "question": "What does Camellia fund?",
+    "required": [
+      18
+    ],
+    "ids": [
+      18,
+      17,
+      4,
+      2,
+      24
+    ],
+    "ms": 3.198
+  },
+  {
+    "question": "When can people walk onto the western dock?",
+    "required": [
+      19
+    ],
+    "ids": [
+      19,
+      11,
+      9,
+      22,
+      29
+    ],
+    "ms": 2.692
+  },
+  {
+    "question": "What interval does MR71 use? How many seconds between signals from MR17?",
+    "required": [
+      0,
+      1
+    ],
+    "ids": [
+      0,
+      1,
+      24,
+      31,
+      22
+    ],
+    "ms": 7.539
+  },
+  {
+    "question": "What material is the Quartz lens made of? What colour is Quill's lens?",
+    "required": [
+      3,
+      4
+    ],
+    "ids": [
+      3,
+      4,
+      12,
+      16,
+      21
+    ],
+    "ms": 7.07
+  },
+  {
+    "question": "Which weekday is the southern observatory shut? When is maintenance at the northern observatory?",
+    "required": [
+      5,
+      6
+    ],
+    "ids": [
+      5,
+      6,
+      25,
+      23,
+      3
+    ],
+    "ms": 8.408
+  },
+  {
+    "question": "Which limit applies under AX921? How many retries does AX912 allow?",
+    "required": [
+      7,
+      8
+    ],
+    "ids": [
+      7,
+      8,
+      29,
+      31,
+      32
+    ],
+    "ms": 7.824
+  },
+  {
+    "question": "Where was JQ4 delivered? What transport was used for JQ9?",
+    "required": [
+      10,
+      11
+    ],
+    "ids": [
+      10,
+      11,
+      4,
+      25,
+      28
+    ],
+    "ms": 7.508
+  },
+  {
+    "question": "What is the archive size for T1008? How large is T1080?",
+    "required": [
+      14,
+      15
+    ],
+    "ids": [
+      14,
+      15,
+      8,
+      7,
+      27
+    ],
+    "ms": 7.595
+  },
+  {
+    "question": "What does the Azalea award support? What does Camellia fund?",
+    "required": [
+      17,
+      18
+    ],
+    "ids": [
+      17,
+      18,
+      4,
+      20,
+      3
+    ],
+    "ms": 7.187
+  },
+  {
+    "question": "How do scientists reach the Arctic outpost? How are delicate pictures protected in the collection?",
+    "required": [
+      2,
+      16
+    ],
+    "ids": [
+      2,
+      16,
+      6,
+      28,
+      30
+    ],
+    "ms": 7.796
+  },
+  {
+    "question": "Which substrate gave the best growth in the grassland experiment? When can people walk onto the western dock?",
+    "required": [
+      9,
+      19
+    ],
+    "ids": [
+      9,
+      19,
+      22,
+      4,
+      30
+    ],
+    "ms": 7.799
+  },
+  {
+    "question": "Who designed Orchid? Who leads the Moss design team?",
+    "required": [
+      12,
+      13
+    ],
+    "ids": [
+      12,
+      13,
+      21,
+      9,
+      17
+    ],
+    "ms": 7.366
+  },
+  {
+    "question": "Do all Transformers need an encoder and decoder? Explain in detail with practical translation and completion examples.",
+    "required": [
+      26,
+      27,
+      31
+    ],
+    "ids": [
+      26,
+      27,
+      31,
+      22,
+      21
+    ],
+    "ms": 9.427
+  },
+  {
+    "question": "Go deeper on both. How can the second work correctly but the answer still be wrong?",
+    "required": [
+      28,
+      29,
+      30,
+      32,
+      33
+    ],
+    "ids": [
+      28,
+      29,
+      33,
+      30,
+      22
+    ],
+    "ms": 10.683
+  },
+  {
+    "question": "Explain how RAG and self-attention interact. Give a practical example comparing the current student and standard pass fees with the expired policy.",
+    "required": [
+      28,
+      29,
+      30,
+      32
+    ],
+    "ids": [
+      30,
+      32,
+      29,
+      33,
+      28
+    ],
+    "ms": 5.48
+  }
+]
