@@ -51,6 +51,8 @@ def grade(case, raw):
 
 def run(name, n):
     vendor, model = MODELS[name]
+    if not 5 <= n <= (18 if vendor == "gemini" else len(CASES)):
+        raise ValueError("Check the remaining free request budget")
     key = dotenv_values(Path(__file__).resolve().parents[2] / ".env")[
         vendor.upper() + "_API_KEY"
     ]
@@ -59,8 +61,16 @@ def run(name, n):
     rows = json.loads(path.read_text("utf8")) if path.exists() else []
     if any("error" in r or r["model"] != model for r in rows):
         return
+    if len(rows) >= n or (
+        len(rows) >= 2 and not rows[-1]["valid"] and not rows[-2]["valid"]
+    ):
+        return
     p = Provider(
-        vendor, model, key, rpm={"gemini": 5, "groq": 5, "nvidia": 20}[vendor], limit=n
+        vendor,
+        model,
+        key,
+        rpm={"gemini": 5, "groq": 5, "nvidia": 20}[vendor],
+        limit=n - len(rows),
     )
     with p.client:
         for i in range(len(rows), n):
@@ -90,7 +100,8 @@ def run(name, n):
             print(name, i + 1, row.get("error", row["score"]), flush=True)
             if "error" in row or (i and not row["valid"] and not rows[-2]["valid"]):
                 break
-            time.sleep(p.interval)
+            if i + 1 < n:
+                time.sleep(p.interval)
 
 
 if __name__ == "__main__":
@@ -102,6 +113,6 @@ if __name__ == "__main__":
         action="store_true",
         help="Confirm account is free development only",
     )
-    a.add_argument("--count", type=int, choices=range(5, 19), default=5)
+    a.add_argument("--count", type=int, choices=range(5, len(CASES) + 1), default=5)
     args = a.parse_args()
     run(args.name, args.count)

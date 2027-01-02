@@ -64,3 +64,5 @@ A separate three-query integration check used existing workspace vectors. The br
 Two Flash-Lite turns before and after the first prompt change used the same retrieved passages. The first answer went from 196 words and ten citations to 257 and seven. The follow-up went from four numbered sections to zero, 305 words to 151 and thirteen citations to four. Both follow-ups added two previously uncited chunks. The revision moved from repeating a hierarchy to explaining a mechanism. Citation checks use whitespace-normalized contiguous source text. This small comparison preceded the final opening-label adjustment and a multi-subject instruction tightened after browser regression testing.
 
 A read-only extraction over six remaining PDF chunks returned nine entities and zero validated links. It did not publish any backfill. Neither extraction coverage nor factual entailment is guaranteed. Only aggregate measures appear here.
+
+The [Phase 6.5.1 generation comparison](BENCHMARK.md) holds evidence fixed. Its scores are independent of the retrieval metrics above.

@@ -269,3 +269,8 @@ Confirmed free-account authorization and listed official catalogs. All three ret
 
 ## Phase 6.5.1 B
 Checkpoint A 8b30e87. Saved comparison JSON from five completed screens and four first-call timeouts. Offline replay via evaluation/report.py confirmed 88 Nemotron Ultra, 85 Flash-Lite, 81.4 GPT-OSS 20B, 79 Qwen 3.8, 70 GPT-OSS 120B. Two consecutive 35 s timeouts per affected provider stopped Gemini and NVIDIA. Defer Decision 2 and Qwen4. Next finish only the two eligible Groq finalists through case 12, review stored answers, run regression and secret scan. Their JSON files remain live until those runs finish.
+
+## Phase 6.5.1 C
+B c2da42a. Groq 12-case results now saved. GPT-OSS 20B 88.25 and Qwen 3.8 87.25, matching on all seven extra cases. Updated benchmark report, replay, tests, architecture, decisions, tasks and optional blank env names. 106 passed, 5 opt-in skips. Ruff, package consistency and Alembic passed. No runtime or frontend changes. Next scan tracked files and history, publish and verify origin/main.
+
+Pre-publication scan covered 842 unique index/history objects and candidate files with six local secret comparisons and zero findings. No personal documents or credentials selected. Next verify final commit and remote hash, then stop for benchmark review.

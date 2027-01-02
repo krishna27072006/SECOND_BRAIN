@@ -22,7 +22,7 @@ def report():
     for path in sorted(DIR.glob("*.json")):
         rows = json.loads(path.read_text("utf8"))
         verify(path.stem, rows)
-        for n in (5, 12, 18):
+        for n in sorted({5, 12, len(rows)}):
             sample = rows[:n]
             failures = [r["error"] for r in sample if "error" in r]
             if failures:

@@ -117,3 +117,27 @@ def test_preference_trace(reader, monkeypatch):
     events = ask(reader, question=CASES[1].question)
     assert seen == [CASES[1].payload()["personal_context"]]
     assert "A single paragraph." in str(events)
+
+
+def test_replay():
+    from evaluation.report import report
+
+    report()
+
+
+def test_invalid_source_and_rephrased_conflict():
+    raw = '{"answer":"direct contradiction","sources":["E","unseen"]}'
+    assert grade(CASES[2], raw)["exact"] is False
+    from app.ai.conflicts import classify
+
+    label = "Direct contradiction"
+    assert classify(EVIDENCE["E"], EVIDENCE["F"], label) == label
+    assert classify(EVIDENCE["E"], EVIDENCE["G"], label) != label
+    assert (
+        classify(
+            EVIDENCE["E"],
+            "On the frozen Cedar test set with seed 7, Model X achieved 78% accuracy.",
+            label,
+        )
+        == "Uncertain conflict"
+    )

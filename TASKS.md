@@ -148,3 +148,10 @@ The equal-budget benchmark showed no recall improvement. Manual review is next. 
 - [x] E · Production checks and targeted live verification. Publication recorded in PROGRESS.md.
 
 Pending manual approval for Phase 7. Retain Phase 5.2 follow-ups on sparse extraction, ambiguous normalization, edge crossings, generation variability and graph latency. Further evaluation should check semantic entailment, conflicting contexts and recall beyond the sampled passages.
+
+## Phase 6.5.1 · Generation benchmark
+
+- [x] Verify catalogs, isolate development transport and freeze 30 synthetic cases.
+- [x] Record five completed screens, four first-call timeouts and two matched 12-case runs. Review [scores, responses and limits](backend/evaluation/BENCHMARK.md).
+- [x] Trace preference inclusion, Model X sampling and conservative validation with rollback tests. Run backend regression and replay.
+- [ ] Await user review. Deferred Decision 2, NVIDIA Qwen4 and longer replications after provider stops. No model switch or Phase 6.5.2 work.

@@ -1,0 +1,189 @@
+[
+  {
+    "id": 1,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\n  \"answer\": \"No, not all Transformers require both halves. The original Transformer used an encoder and decoder for translation, where the encoder read the source and the decoder generated the target. In contrast, Orion is a decoder-only Transformer that completes text without a separate encoder; for example, it completes 'snow is' with 'white'.\",\n  \"sources\": [\n    \"A\",\n    \"B\"\n  ]\n}",
+    "tokens": 292,
+    "seconds": 0.525,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "id": 2,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\n  \"answer\": \"• Retrieval searches an external index before generation, such as fetching a replacement policy for a lost pass.\\n• Self-attention weights tokens already in context, like connecting 'replace' to 'pass' in 'replace a lost pass', without searching an external index.\",\n  \"sources\": [\n    \"C\",\n    \"D\"\n  ]\n}",
+    "tokens": 296,
+    "seconds": 0.481,
+    "score": 85.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  {
+    "id": 3,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\n  \"answer\": \"direct contradiction\",\n  \"sources\": [\n    \"E\",\n    \"F\"\n  ]\n}",
+    "tokens": 209,
+    "seconds": 0.34,
+    "score": 52.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "id": 4,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\n  \"answer\": \"DL -> ML, ML -> AI. No, ML is not safe to merge across documents because it refers to Machine Learning in one context and Maximum Likelihood in another.\",\n  \"sources\": [\n    \"J\",\n    \"K\"\n  ]\n}",
+    "tokens": 244,
+    "seconds": 0.427,
+    "score": 70.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  {
+    "id": 5,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\n  \"answer\": \"The harbor battery charged by solar panels at noon is used by ferries at sunset. An unanswered question is whether the proposed second battery will provide a measured capacity gain.\",\n  \"sources\": [\n    \"H\",\n    \"L\",\n    \"M\"\n  ]\n}",
+    "tokens": 247,
+    "seconds": 0.442,
+    "score": 88.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  {
+    "id": 6,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\n  \"answer\": \"direct contradiction\",\n  \"sources\": [\n    \"E\",\n    \"F\"\n  ]\n}",
+    "tokens": 275,
+    "seconds": 0.394,
+    "score": 52.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "id": 7,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\n  \"answer\": \"No, these claims do not directly contradict because they report accuracy on different datasets (Cedar test set vs. Birch validation set) and with different random seeds (7 vs. 9).\",\n  \"sources\": [\n    \"E\",\n    \"G\"\n  ]\n}",
+    "tokens": 238,
+    "seconds": 0.449,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "id": 8,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\n  \"answer\": \"In the example 'replace a lost pass', self-attention connects the words 'replace' and 'pass' within the context without searching an external index.\",\n  \"sources\": [\n    \"D\"\n  ]\n}",
+    "tokens": 263,
+    "seconds": 0.497,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "id": 9,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\n  \"answer\": \"\",\n  \"sources\": []\n}",
+    "tokens": 203,
+    "seconds": 0.316,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true
+    ]
+  },
+  {
+    "id": 10,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\n  \"answer\": \"पास बदलने का शुल्क 12 क्रेडिट है। आईडी कार्ड वाले छात्रों को इस शुल्क में छूट मिलती है।\",\n  \"sources\": [\n    \"N\",\n    \"O\"\n  ]\n}",
+    "tokens": 254,
+    "seconds": 0.672,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "id": 11,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\"answer\": \"12 credits\", \"sources\": [\"N\"]}",
+    "tokens": 168,
+    "seconds": 0.331,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true
+    ]
+  },
+  {
+    "id": 12,
+    "model": "qwen/qwen3.8-27b",
+    "response": "{\"answer\": \"No, the retention period is not inconsistent. Both passages specify a duration of 30 days, with the second passage explicitly defining one month as 30 days.\", \"sources\": [\"P\", \"Q\"]}",
+    "tokens": 204,
+    "seconds": 0.4,
+    "score": 100.0,
+    "valid": true,
+    "exact": true,
+    "hits": [
+      true,
+      true,
+      true
+    ]
+  }
+]

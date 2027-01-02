@@ -94,3 +94,9 @@ A long publisher import encountered a provider failure after 96 of 227 chunks. S
 - Reuse PostgreSQL, pgvector and existing quota policies. Do not rebuild document embeddings. A model switch skips incompatible memory records until their content is edited or recreated.
 - Keep synthesis and conflict assessment in one bounded call. Cache by selected source version and display server-owned citations. Label ambiguous claims conservatively and leave adjudication to the reader.
 - Preserve Phase 5.2 limitations for Phase 7 review. Sparse validated links, ambiguous aliases, dense layout crossings, uneven generation formats and the measured cost of graph traversal remain open. The previous equal-budget run found no aggregate graph recall gain.
+
+## Phase 6.5.1 · Keep model experiments out of production
+
+Compare synthetic generation with fixed evidence first. Keep the current Gemini chat model, Gemini Embedding 2, existing caches, graph and Arctic Silver UI. A development endpoint, a five-case lead or a lower median latency cannot justify production routing. No production entitlement assumed for NVIDIA. Preserve failed requests separately and report exact-source matching separately from claim support. Defer routing and model changes until review.
+
+For a future approved checkpoint prioritize evidence and instruction diagnostics, then test task-specific prompt changes on identical excerpts with long-context controls. Measure citation entailment, missed evidence and graph rejection reasons separately. Test a classifier only if it beats simple rules on held-out inputs including abstentions and latency. See the [comparison and limitations](backend/evaluation/BENCHMARK.md).
