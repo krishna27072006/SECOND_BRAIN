@@ -27,7 +27,7 @@ class Result:
 
 
 class Provider:
-    def __init__(self, name, model, key, *, rpm=4, limit=5, transport=None):
+    def __init__(self, name, model, key, *, rpm=4, limit=5, transport=None, timeout=35):
         if not key or not model or rpm < 1 or limit < 1:
             raise ValueError("Missing configuration")
         self.name = name
@@ -41,7 +41,7 @@ class Provider:
             headers={"x-goog-api-key": key}
             if name == "gemini"
             else {"Authorization": "Bearer " + key},
-            timeout=35,
+            timeout=timeout,
             transport=transport,
             trust_env=False,
         )

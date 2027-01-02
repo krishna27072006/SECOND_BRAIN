@@ -274,3 +274,6 @@ Checkpoint A 8b30e87. Saved comparison JSON from five completed screens and four
 B c2da42a. Groq 12-case results now saved. GPT-OSS 20B 88.25 and Qwen 3.8 87.25, matching on all seven extra cases. Updated benchmark report, replay, tests, architecture, decisions, tasks and optional blank env names. 106 passed, 5 opt-in skips. Ruff, package consistency and Alembic passed. No runtime or frontend changes. Next scan tracked files and history, publish and verify origin/main.
 
 Pre-publication scan covered 842 unique index/history objects and candidate files with six local secret comparisons and zero findings. No personal documents or credentials selected. Next verify final commit and remote hash, then stop for benchmark review.
+
+## Phase 6.5.2 A
+Production prompt harness and synthetic responses in evaluation/production. Same block schema and 1,024 output cap. Lite and Qwen passed 3/3 (median 2.139 and 1.64 s). Qwen missed bullet preference. 20B invalid schema, Ultra, Qwen4 and Flash incomplete. Automatic review blocked separate Helium, GLM and Kimi calls due to prior timeouts. No retries. Ruff passed. Next make Qwen optional per send, preserve Gemini for private/default, memory, structured and fallback requests.

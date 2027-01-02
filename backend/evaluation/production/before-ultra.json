@@ -1,0 +1,8 @@
+[
+  {
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "case": 1,
+    "error": "incomplete",
+    "seconds": 15.17
+  }
+]
