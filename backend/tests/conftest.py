@@ -48,3 +48,12 @@ def client(monkeypatch, tmp_path):
         finally:
             app.dependency_overrides.clear()
             transaction.rollback()
+
+
+@pytest.fixture(autouse=True)
+def fresh_provider_health(monkeypatch):
+    from app.ai import routing
+
+    monkeypatch.setattr(
+        routing, "health", {k: routing.Health() for k in routing.health}
+    )

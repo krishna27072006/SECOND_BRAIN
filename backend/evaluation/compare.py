@@ -9,7 +9,8 @@ from pathlib import Path
 from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from .generation import Failure, Provider
+from app.ai.generation import Failure, Provider
+
 from .suite import CASES
 
 MODELS = {

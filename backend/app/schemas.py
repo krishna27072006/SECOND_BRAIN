@@ -138,6 +138,7 @@ class SearchRequest(BaseModel):
 
 
 class ChatRequest(SearchRequest):
+    allow_groq: bool = False
     graph: bool = True
     regenerate_id: UUID | None = None
     request_id: UUID | None = None
@@ -176,6 +177,7 @@ class Thread(BaseModel):
 
 
 class Turn(BaseModel):
+    generated_by: str | None = None
     id: UUID
     model_config = ConfigDict(from_attributes=True)
     role: str

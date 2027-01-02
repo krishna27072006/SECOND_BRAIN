@@ -147,9 +147,14 @@ export function Response({
   }
   return (
     <article className="min-w-0">
-      <div className="flex items-center gap-2 font-semibold mb-3">
+      <div className="flex flex-wrap items-center gap-2 font-semibold mb-3">
         <Layers size={18} className="text-accent" />
         SecondBrain
+        {turn.generated_by && (
+          <span className="text-xs text-muted font-normal [overflow-wrap:anywhere]">
+            {turn.generated_by}
+          </span>
+        )}
         {turn.sources.some((s) => s.graph_added) && (
           <span className="text-xs font-normal text-accent">
             Knowledge graph enhanced

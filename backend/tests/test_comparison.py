@@ -6,8 +6,8 @@ from test_chat import ask, note
 from test_chat import reader as reader  # noqa: PLC0414
 
 from app.ai import provider
+from app.ai.generation import Failure, Provider
 from evaluation.compare import grade
-from evaluation.generation import Failure, Provider
 from evaluation.suite import CASES, EVIDENCE, PREF
 
 
@@ -50,7 +50,7 @@ def test_stop(monkeypatch):
             raise httpx.ReadTimeout("do not reveal")
         return httpx.Response(429, text="sensitive")
 
-    monkeypatch.setattr("evaluation.generation.time.sleep", lambda _: None)
+    monkeypatch.setattr("app.ai.generation.time.sleep", lambda _: None)
     p = Provider("groq", "test", "secret", transport=httpx.MockTransport(handler))
     with p.client:
         with pytest.raises(Failure, match="^rate$"):

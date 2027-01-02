@@ -11,6 +11,7 @@ export type Source = {
   seconds?: number | null;
 };
 export type Turn = {
+  generated_by?: string | null;
   id?: string;
   role: "user" | "assistant";
   content: string;
@@ -25,6 +26,7 @@ type Event =
   | {
       type: "done";
       message_id?: string;
+      generated_by?: string | null;
       thread: Thread;
       sources: Source[];
       suggestions: string[];
@@ -78,6 +80,7 @@ export async function* ask(
   signal: AbortSignal,
   regenerate_id?: string,
   graph = true,
+  allow_groq = false,
 ) {
   const res = await request(
     "chat",
@@ -89,6 +92,7 @@ export async function* ask(
       request_id,
       regenerate_id,
       graph,
+      allow_groq,
     },
     signal,
   );

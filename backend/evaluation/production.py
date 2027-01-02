@@ -11,10 +11,10 @@ from uuid import UUID
 from dotenv import dotenv_values
 
 from app.ai import answers, provider
+from app.ai.generation import Failure, Provider
 from app.schemas import Passage
 
 from .compare import MODELS
-from .generation import Failure, Provider
 from .quality import HITS
 from .suite import EVIDENCE, PREF
 

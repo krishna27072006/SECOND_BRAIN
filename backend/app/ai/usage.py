@@ -18,7 +18,28 @@ class Limit(Exception):
 
 def reserve(model, units, estimate, attempt):
     embedding = model == settings.gemini_embedding_model
-    rpm = settings.gemini_embed_rpm if embedding else settings.gemini_chat_rpm
+    groq = model.startswith("groq:")
+    rpm = (
+        settings.groq_rpm
+        if groq
+        else settings.gemini_embed_rpm
+        if embedding
+        else settings.gemini_chat_rpm
+    )
+    tpm = (
+        settings.groq_tpm
+        if groq
+        else settings.gemini_embed_tpm
+        if embedding
+        else settings.gemini_chat_tpm
+    )
+    rpd = (
+        settings.groq_rpd
+        if groq
+        else settings.gemini_embed_rpd
+        if embedding
+        else settings.gemini_chat_rpd
+    )
     with engine.begin() as db:
         db.execute(select(func.pg_advisory_xact_lock(51001)))
         now = func.clock_timestamp()
@@ -26,18 +47,19 @@ def reserve(model, units, estimate, attempt):
         zone = "America/Los_Angeles"
         midnight = func.timezone(zone, func.date_trunc("day", func.timezone(zone, now)))
         db.execute(delete(U).where(U.created_at < now - timedelta(days=2)))
-        recent, tokens, daily = db.execute(
+        recent, tokens, daily, total = db.execute(
             select(
                 func.sum(U.units).filter(U.created_at >= minute),
                 func.sum(U.estimate).filter(U.created_at >= minute),
                 func.sum(U.units).filter(U.created_at >= midnight),
+                func.sum(U.estimate).filter(U.created_at >= midnight),
             ).where(U.model == model)
         ).one()
-        if embedding and (daily or 0) + units > settings.gemini_embed_rpd:
-            raise Limit("perday")
-        if (recent or 0) + units > rpm or (
-            embedding and (tokens or 0) + estimate > settings.gemini_embed_tpm
+        if (daily or 0) + units > rpd or (
+            groq and (total or 0) + estimate > settings.groq_tpd
         ):
+            raise Limit("perday")
+        if (recent or 0) + units > rpm or ((tokens or 0) + estimate > tpm):
             raise Limit("minute")
         db.execute(
             U.__table__.insert().values(
@@ -49,7 +71,7 @@ def reserve(model, units, estimate, attempt):
             )
         )
     logging.getLogger("uvicorn.error").info(
-        "Gemini model=%s units=%d estimated_tokens=%d retry=%d",
+        "Generation model=%s units=%d estimated_tokens=%d retry=%d",
         model,
         units,
         estimate,

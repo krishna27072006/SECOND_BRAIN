@@ -277,3 +277,6 @@ Pre-publication scan covered 842 unique index/history objects and candidate file
 
 ## Phase 6.5.2 A
 Production prompt harness and synthetic responses in evaluation/production. Same block schema and 1,024 output cap. Lite and Qwen passed 3/3 (median 2.139 and 1.64 s). Qwen missed bullet preference. 20B invalid schema, Ultra, Qwen4 and Flash incomplete. Automatic review blocked separate Helium, GLM and Kimi calls due to prior timeouts. No retries. Ruff passed. Next make Qwen optional per send, preserve Gemini for private/default, memory, structured and fallback requests.
+
+## Phase 6.5.2 B
+A 2317ff1. Shared transport, per-send Groq disclosure, task routing, quota reservations and health cooldowns, provenance in migration 015 and response header. Gemini default for all unshared turns, structured tasks, follow-ups and personal context. 38 targeted passes / 1 opt-in skip. Migration applied, types and lint passed. Next benchmark scoped decomposition, deduplication and evidence coverage with cached local vectors.

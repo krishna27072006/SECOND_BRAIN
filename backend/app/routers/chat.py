@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
 from .. import retrieval
-from ..ai import answers, dialogue
+from ..ai import answers, dialogue, routing
 from ..dependencies import DB, CurrentUser, limiter
 from ..models import Chunk, Conversation, Document, Message
 from ..schemas import ChatRequest, History, Passage, Rename, SearchRequest, Thread, Turn
@@ -163,7 +163,9 @@ def search(request: Request, data: SearchRequest, user: CurrentUser, db: DB):
         raise failure(exc) from None
 
 
-def save_pair(db, workspace, data, position, result, remembered=None):
+def save_pair(
+    db, workspace, data, position, result, remembered=None, generated_by=None
+):
     answer, sources, suggestions = result
     logging.getLogger(__name__).debug(
         "chat citations (chunk, graph)=%s",
@@ -220,6 +222,7 @@ def save_pair(db, workspace, data, position, result, remembered=None):
         remembered.conversation_id = row.id
         db.add(remembered)
     response.content = answer
+    response.generated_by = generated_by
     response.sources = [s.model_dump(mode="json") for s in sources]
     response.suggestions = suggestions
     db.flush()
@@ -228,6 +231,7 @@ def save_pair(db, workspace, data, position, result, remembered=None):
     db.commit()
     return {
         "message_id": message_id,
+        "generated_by": generated_by,
         "thread": summary,
         "sources": [s.model_dump(mode="json") for s in sources],
         "suggestions": suggestions,
@@ -278,6 +282,7 @@ def replay(db, workspace, data):
         thread=Thread.model_validate(row).model_dump(mode="json"),
         message_id=str(response.id),
         sources=response.sources,
+        generated_by=response.generated_by,
         suggestions=response.suggestions,
     )
 
@@ -403,9 +408,15 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
             hits, memories = await run_in_threadpool(fetch_hits) if ready else ([], [])
             if hits:
                 yield event("status", text="Reading sources")
+            route = routing.Route(data.allow_groq)
             async with asyncio.timeout(45):
                 async for kind, value in answers.answer(
-                    data.question, recent, hits, broad=broad, memories=memories
+                    data.question,
+                    recent,
+                    hits,
+                    broad=broad,
+                    memories=memories,
+                    route=route,
                 ):
                     if kind == "delta":
                         yield event("delta", text=value)
@@ -414,7 +425,7 @@ def chat(request: Request, data: ChatRequest, user: CurrentUser, db: DB):
             if await request.is_disconnected():
                 return
             saved = await run_in_threadpool(
-                save_pair, db, workspace, data, position, result
+                save_pair, db, workspace, data, position, result, None, route.used
             )
             yield event("done", **saved)
         except Exception as exc:  # noqa: BLE001 - convert failures after headers to safe events

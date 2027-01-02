@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Network,
+  Cloud,
   ArrowUp,
   ArrowUpRight,
   BookOpen,
@@ -49,6 +50,7 @@ export default function Chat() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
   const [ids, setIds] = useState<string[]>([]);
+  const [share, setShare] = useState(false);
   const [graph, setGraph] = useState(true);
   const [draft, setDraft] = useState("");
   const [replacing, setReplacing] = useState(false);
@@ -79,6 +81,7 @@ export default function Chat() {
         : ids.length + " sources";
   function select(thread: Thread | null, messages: Turn[] = []) {
     attempt.current = null;
+    setShare(false);
     setReplacing(false);
     setCurrent(thread);
     setTurns(messages);
@@ -195,7 +198,9 @@ export default function Chat() {
       [...selection].sort(),
       regenerate?.id,
       graph,
+      share,
     ]);
+    setShare(false);
     if (attempt.current?.key !== key)
       attempt.current = { key, id: crypto.randomUUID() };
     const abort = new AbortController();
@@ -216,6 +221,7 @@ export default function Chat() {
         abort.signal,
         regenerate?.id,
         graph,
+        share,
       )) {
         if (event.type === "status") setStatus(event.text);
         if (event.type === "delta") {
@@ -238,6 +244,7 @@ export default function Chat() {
             {
               role: "assistant",
               id: event.message_id,
+              generated_by: event.generated_by,
               content,
               sources,
               suggestions,
@@ -579,6 +586,30 @@ export default function Chat() {
               >
                 <Network size={15} />
                 <span className="hidden sm:inline">Graph</span>
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                aria-pressed={share}
+                aria-label="Allow Groq for next message"
+                title="Allow Groq for next message"
+                className={
+                  "inline-flex shrink-0 items-center gap-1 border rounded-lg h-9 px-2 text-xs " +
+                  (share
+                    ? "bg-accent/10 text-accent"
+                    : "text-muted hover:bg-raised")
+                }
+                onClick={() =>
+                  setShare(
+                    !share &&
+                      window.confirm(
+                        "Allow Groq for this send only? Your question, recent conversation and retrieved library excerpts may be sent to Groq. Saved memory context stays with Gemini. Gemini remains the default and fallback.",
+                      ),
+                  )
+                }
+              >
+                <Cloud size={15} />
+                <span className="hidden sm:inline">Groq</span>
               </button>
               {ids.length > 0 && (
                 <button
