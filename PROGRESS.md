@@ -263,3 +263,6 @@ A efedaa3, B 4508851, C 23d16ff, D 8da9af9. Updated chat scope and comparison pr
 
 ## Phase 6 publication verified
 Recovered the unchanged staged checkpoint and confirmed no outstanding implementation edits. GitHub main fast-forwarded from 6c3d505 to 21419a0. Verified the fetched hash, both migrations, memory and insights routes, synthesis and conflict modules. Scan of 815 objects returned zero findings. Login and database health returned HTTP 200. No Gemini calls during recovery. The pre-existing generated frontend/AGENTS.md remains untracked. Next action is manual review of /memory, /chat and /insights. Await approval before Phase 6.5, Phase 7 or model changes.
+
+## Phase 6.5.1 A
+Confirmed free-account authorization and listed official catalogs. All three returned 200. No DeepSeek listing on this NVIDIA account. Added evaluation/generation.py, suite.py, compare.py and tests/test_comparison.py. Thirty frozen synthetic tasks, separate generation transport, no production changes. Eight targeted checks passed including preference inclusion and unforced style, plus exact Model X evidence through real sampling and validation with two and six resources. Ruff fixes applied. First five-case screens underway in evaluation/comparison. Next check provider stops, review answers, run only finalists and test Decision 2 separately if Gemini remains available.
